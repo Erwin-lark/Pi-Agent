@@ -15,6 +15,10 @@ export function getStoredLanguage(): AppLanguage {
   return normalizeLanguage(localStorage.getItem(LANGUAGE_STORAGE_KEY));
 }
 
+export function hasStoredLanguage(): boolean {
+  return localStorage.getItem(LANGUAGE_STORAGE_KEY) !== null;
+}
+
 void i18n.use(initReactI18next).init({
   resources: {
     en: { translation: en },
@@ -43,7 +47,11 @@ export function initializeLanguageBridge(): () => void {
   if (!api) {
     return () => undefined;
   }
-  void api.setLanguage(getStoredLanguage());
+  if (hasStoredLanguage()) {
+    void api.setLanguage(getStoredLanguage());
+  } else {
+    void api.getLanguage().then((language) => changeAppLanguage(language, false));
+  }
   return api.onLanguageChanged((language) => {
     if (normalizeLanguage(i18n.resolvedLanguage) !== normalizeLanguage(language)) {
       void changeAppLanguage(language, false);

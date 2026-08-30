@@ -49,7 +49,7 @@ const messages = {
 
 export type MainTranslationKey = keyof (typeof messages)["en"];
 
-let currentLanguage: AppLanguage = "zh-CN";
+let currentLanguage: AppLanguage = normalizeMainLanguage(process.env.PI_APP_LANGUAGE);
 
 export function normalizeMainLanguage(value: unknown): AppLanguage {
   return value === "en" ? "en" : "zh-CN";
