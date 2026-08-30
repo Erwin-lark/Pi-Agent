@@ -1,0 +1,14 @@
+extends: ./electron-builder.yml
+
+appId: com.lark.pi-gui-zh
+productName: pi-gui-zh
+artifactName: ${productName}-${version}-${arch}.${ext}
+
+mac:
+  identity: "-"
+  notarize: false
+  target:
+    - target: dmg
+      arch: arm64
+    - target: zip
+      arch: arm64
