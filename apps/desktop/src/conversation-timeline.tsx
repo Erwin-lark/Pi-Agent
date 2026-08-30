@@ -5,6 +5,8 @@ import { buildDisplayTimelineItems } from "./timeline-turns";
 import { ThreadSearchBar } from "./thread-search";
 import { TimelineItem } from "./timeline-item";
 import { SparkIcon } from "./icons";
+import { useTranslation } from "react-i18next";
+import i18n from "./i18n";
 
 const OVERSCAN_PX = 720;
 const ROW_GAP_PX = 14;
@@ -57,6 +59,7 @@ export function ConversationTimeline({
   onForkFromMessage,
   promptRailVisible = true,
 }: ConversationTimelineProps) {
+  const { t } = useTranslation();
   const renderedMessageIndexById = useMemo(() => {
     const map = new Map<string, number>();
     let messageIndex = 0;
@@ -288,7 +291,7 @@ export function ConversationTimeline({
       )}
       {showJumpToLatest ? (
         <button className="timeline-jump" data-testid="timeline-jump" type="button" onClick={onJumpToLatest}>
-          New activity below
+          {t("timeline.newActivity")}
         </button>
       ) : null}
     </div>
@@ -312,9 +315,10 @@ function TimelineContextRail({
   readonly prompts: readonly UserPromptEntry[];
   readonly onSelect: (messageId: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
-    <nav className="timeline-context-rail" data-testid="timeline-context-rail" aria-label="Prompts in this thread">
-      <div className="timeline-context-rail__title">Prompts</div>
+    <nav className="timeline-context-rail" data-testid="timeline-context-rail" aria-label={t("timeline.promptsAria")}>
+      <div className="timeline-context-rail__title">{t("timeline.prompts")}</div>
       <ol className="timeline-context-rail__list">
         {prompts.map((prompt) => (
           <li key={prompt.id}>
@@ -337,7 +341,7 @@ function TimelineContextRail({
 
 function buildPromptPreview(text: string): string {
   const firstLine = text.split("\n").map((line) => line.trim()).find((line) => line.length > 0) ?? "";
-  return firstLine.length > 80 ? `${firstLine.slice(0, 80)}…` : firstLine || "Prompt";
+  return firstLine.length > 80 ? `${firstLine.slice(0, 80)}…` : firstLine || i18n.t("timeline.prompt");
 }
 
 function cssEscape(value: string): string {
@@ -348,6 +352,7 @@ function cssEscape(value: string): string {
 }
 
 function TranscriptSkeleton() {
+  const { t } = useTranslation();
   return (
     <div className="transcript-skeleton" data-testid="transcript-skeleton" aria-hidden="true">
       <div className="transcript-skeleton__row transcript-skeleton__row--user">
@@ -365,19 +370,20 @@ function TranscriptSkeleton() {
         <span className="skeleton-line" style={{ width: "80%" }} />
         <span className="skeleton-line" style={{ width: "72%" }} />
       </div>
-      <span className="sr-only">Loading transcript…</span>
+      <span className="sr-only">{t("timeline.loading")}</span>
     </div>
   );
 }
 
 function TranscriptEmptyState() {
+  const { t } = useTranslation();
   return (
     <div className="transcript-empty" data-testid="transcript-empty">
       <span className="transcript-empty__glyph" aria-hidden="true">
         <SparkIcon />
       </span>
-      <p className="transcript-empty__title">Start the conversation</p>
-      <p className="transcript-empty__hint">Send a prompt below to begin this session.</p>
+      <p className="transcript-empty__title">{t("timeline.start")}</p>
+      <p className="transcript-empty__hint">{t("timeline.startHint")}</p>
     </div>
   );
 }

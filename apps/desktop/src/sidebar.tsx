@@ -22,6 +22,7 @@ import { useThreadMenu, type ThreadMenuState } from "./hooks/use-thread-menu";
 import { comparePinnedThreads, sessionThreadKey, type ThreadGroup, type ThreadListEntry } from "./thread-groups";
 import type { Dispatch, SetStateAction } from "react";
 import type { DesktopAppState } from "./desktop-state";
+import { useTranslation } from "react-i18next";
 
 interface SidebarProps {
   readonly activeView: AppView;
@@ -54,6 +55,7 @@ const IS_MAC = typeof navigator !== "undefined" && /Mac/i.test(navigator.userAge
 const RENAME_THREAD_SHORTCUT_HINT = IS_MAC ? "⇧⌘R" : "Ctrl+Shift+R";
 
 export function Sidebar(props: SidebarProps) {
+  const { t } = useTranslation();
   const {
     activeView,
     selectedWorkspace,
@@ -216,7 +218,7 @@ export function Sidebar(props: SidebarProps) {
           onClick={onNewThread}
         >
           <PlusIcon />
-          <span>New thread</span>
+          <span>{t("navigation.newThread")}</span>
         </button>
 
         <div className="sidebar__nav">
@@ -226,7 +228,7 @@ export function Sidebar(props: SidebarProps) {
             onClick={() => onSetActiveView("threads")}
           >
             <FolderIcon />
-            <span>Threads</span>
+            <span>{t("navigation.threads")}</span>
           </button>
           <button
             className="sidebar__nav-item"
@@ -234,7 +236,7 @@ export function Sidebar(props: SidebarProps) {
             onClick={() => onOpenSkills(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)}
           >
             <SkillIcon />
-            <span>Skills</span>
+            <span>{t("navigation.skills")}</span>
           </button>
           <button
             className="sidebar__nav-item"
@@ -242,7 +244,7 @@ export function Sidebar(props: SidebarProps) {
             onClick={() => onOpenExtensions(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)}
           >
             <ExtensionIcon />
-            <span>Extensions</span>
+            <span>{t("navigation.extensions")}</span>
           </button>
           <button
             className="sidebar__nav-item"
@@ -250,17 +252,17 @@ export function Sidebar(props: SidebarProps) {
             onClick={() => onOpenSettings(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)}
           >
             <SettingsIcon />
-            <span>Settings</span>
+            <span>{t("navigation.settings")}</span>
           </button>
         </div>
       </div>
 
       <div className="sidebar__section">
         <div className="section__head">
-          <span>Threads</span>
+          <span>{t("navigation.threads")}</span>
           <div className="section__tools">
             <button
-              aria-label="Open folder"
+              aria-label={t("sidebar.openFolder")}
               className="icon-button"
               type="button"
               onClick={() => {
@@ -274,8 +276,8 @@ export function Sidebar(props: SidebarProps) {
 
         {visibleWorkspaces.length === 0 ? (
           <div className="empty-state" data-testid="empty-state">
-            <h2>No folders yet</h2>
-            <p>Open a project folder to start building a workspace and session list.</p>
+            <h2>{t("sidebar.noFolders")}</h2>
+            <p>{t("sidebar.noFoldersDescription")}</p>
             <button
               className="button button--primary"
               type="button"
@@ -283,7 +285,7 @@ export function Sidebar(props: SidebarProps) {
                 void updateSnapshot(api, setSnapshot, () => api.pickWorkspace());
               }}
             >
-              Open first folder
+              {t("sidebar.openFirstFolder")}
             </button>
           </div>
         ) : (
@@ -431,6 +433,7 @@ interface DragHandleProps {
 function WorkspaceGroupContent(
   props: WorkspaceGroupProps & { readonly dragHandleProps?: DragHandleProps },
 ) {
+  const { t } = useTranslation();
   const {
     group: { rootWorkspace, threads, archivedThreads },
     selectedWorkspace,
@@ -476,7 +479,7 @@ function WorkspaceGroupContent(
           ref={wsMenu.workspaceMenuId === rootWorkspace.id ? wsMenu.workspaceMenuWrapRef : undefined}
         >
           <button
-            aria-label={`Workspace actions for ${rootWorkspace.name}`}
+            aria-label={t("sidebar.workspaceActions", { name: rootWorkspace.name })}
             aria-haspopup="menu"
             className="icon-button workspace-row__menu-button"
             aria-expanded={wsMenu.workspaceMenuId === rootWorkspace.id}
@@ -500,7 +503,7 @@ function WorkspaceGroupContent(
                   })
                 }
               >
-                Open folder
+                {t("sidebar.openInFinder")}
               </button>
               {linkedWorktree ? (
                 <button
@@ -512,7 +515,7 @@ function WorkspaceGroupContent(
                     )
                   }
                 >
-                  Remove worktree
+                  {t("sidebar.removeWorktree")}
                 </button>
               ) : (
                 <button
@@ -522,7 +525,7 @@ function WorkspaceGroupContent(
                     wsMenu.runWorkspaceMenuAction(event, () => wsMenu.createWorktree(rootWorkspace.id))
                   }
                 >
-                  Create permanent worktree
+                  {t("sidebar.createWorktree")}
                 </button>
               )}
               <button
@@ -530,14 +533,14 @@ function WorkspaceGroupContent(
                 type="button"
                 onClick={(event) => wsMenu.runWorkspaceMenuAction(event, () => wsMenu.startRename(rootWorkspace))}
               >
-                Edit name
+                {t("sidebar.editName")}
               </button>
               <button
                 className="workspace-menu__item workspace-menu__item--danger"
                 type="button"
                 onClick={(event) => wsMenu.runWorkspaceMenuAction(event, () => wsMenu.removeWorkspace(rootWorkspace))}
               >
-                Remove
+                {t("common.remove")}
               </button>
             </div>
           ) : null}
@@ -553,7 +556,7 @@ function WorkspaceGroupContent(
           }}
         >
           <input
-            aria-label={`Rename ${rootWorkspace.name}`}
+            aria-label={t("sidebar.renameWorkspace", { name: rootWorkspace.name })}
             className="workspace-rename__input"
             ref={wsMenu.workspaceRenameInputRef}
             value={wsMenu.workspaceRenameDraft}
@@ -569,10 +572,10 @@ function WorkspaceGroupContent(
           />
           <div className="workspace-rename__actions">
             <button className="workspace-rename__button" type="button" onClick={wsMenu.cancelRename}>
-              Cancel
+              {t("common.cancel")}
             </button>
             <button className="workspace-rename__button workspace-rename__button--primary" type="submit">
-              Save
+              {t("common.save")}
             </button>
           </div>
         </form>
@@ -619,7 +622,7 @@ function WorkspaceGroupContent(
                 >
                   <ChevronDownIcon />
                 </span>
-                <span>Archived</span>
+                <span>{t("sidebar.archived")}</span>
                 <span className="archived-thread-group__count">{archivedThreads.length}</span>
               </button>
               {archivedSectionOpen ? (
@@ -681,11 +684,12 @@ function PinnedThreadsSection({
   readonly onSelectSession: (target: { workspaceId: string; sessionId: string }) => void;
   readonly onSetSessionPinned: (target: { workspaceId: string; sessionId: string }, pinned: boolean) => void;
 }) {
+  const { t } = useTranslation();
   return (
-    <section className="pinned-thread-group" aria-label="Pinned threads">
+    <section className="pinned-thread-group" aria-label={t("sidebar.pinnedThreads")}>
       <div className="pinned-thread-group__head">
         <PinIcon filled />
-        <span>Pinned</span>
+        <span>{t("sidebar.pinned")}</span>
       </div>
       <SortableContext items={[...sortableIds]} strategy={verticalListSortingStrategy}>
         <div className="session-list session-list--pinned">
@@ -807,6 +811,7 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(funct
   onSelect,
   onTogglePinned,
 }, ref) {
+  const { t } = useTranslation();
   const indicatorVariant = sessionIndicatorVariant(thread);
   const pinned = Boolean(thread.session.pinnedAt);
   const actionContext = showContext ? ` in ${thread.contextLabel}` : "";
@@ -861,7 +866,7 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(funct
       </button>
       <span className="session-row__trailing">
         {thread.environment.kind === "worktree" ? (
-          <span className="session-row__workspace-icon" aria-hidden="true" title="Worktree">
+          <span className="session-row__workspace-icon" aria-hidden="true" title={t("app.worktree")}>
             <WorktreeIcon />
           </span>
         ) : null}
@@ -869,7 +874,7 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(funct
         <span className="session-row__action-cluster">
           {!archived ? (
             <button
-              aria-label={`${pinned ? "Unpin" : "Pin"} ${thread.session.title}${actionContext}`}
+              aria-label={`${pinned ? t("sidebar.unpin") : t("sidebar.pin")} ${thread.session.title}${actionContext}`}
               aria-pressed={pinned}
               className="icon-button session-row__action session-row__pin-action"
               type="button"
@@ -882,7 +887,7 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(funct
             </button>
           ) : null}
           <button
-            aria-label={`${archived ? "Restore" : "Archive"} ${thread.session.title}${actionContext}`}
+            aria-label={`${archived ? t("sidebar.restore") : t("sidebar.archive")} ${thread.session.title}${actionContext}`}
             className="icon-button session-row__action"
             type="button"
             onClick={(event) => {
@@ -898,7 +903,7 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(funct
             ref={threadMenu.menuSessionId === thread.session.id ? threadMenu.menuWrapRef : undefined}
           >
             <button
-              aria-label={`Thread actions for ${thread.session.title}${actionContext}`}
+              aria-label={t("sidebar.threadActions", { name: `${thread.session.title}${actionContext}` })}
               aria-haspopup="menu"
               aria-expanded={threadMenu.menuSessionId === thread.session.id}
               className="icon-button session-row__action session-row__menu-button"
@@ -918,7 +923,7 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(funct
                   type="button"
                   onClick={(event) => threadMenu.runMenuAction(event, () => threadMenu.startRename(thread))}
                 >
-                  <span>Rename thread</span>
+                  <span>{t("sidebar.renameThread")}</span>
                   <span className="workspace-menu__shortcut" aria-hidden="true">{RENAME_THREAD_SHORTCUT_HINT}</span>
                 </button>
                 <button
@@ -926,7 +931,7 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(funct
                   type="button"
                   onClick={(event) => threadMenu.runMenuAction(event, () => threadMenu.archiveOrRestore(thread))}
                 >
-                  {archived ? "Restore" : "Archive"}
+                  {archived ? t("sidebar.restore") : t("sidebar.archive")}
                 </button>
                 {thread.session.hasUnseenUpdate ? (
                   <button
@@ -934,7 +939,7 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(funct
                     type="button"
                     onClick={(event) => threadMenu.runMenuAction(event, () => threadMenu.markRead(thread))}
                   >
-                    Mark as read
+                    {t("sidebar.markRead")}
                   </button>
                 ) : null}
                 <button
@@ -942,7 +947,7 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(funct
                   type="button"
                   onClick={(event) => threadMenu.runMenuAction(event, () => threadMenu.copySessionId(thread))}
                 >
-                  Copy session id
+                  {t("sidebar.copySessionId")}
                 </button>
               </div>
             ) : null}
@@ -961,7 +966,7 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(funct
         }}
       >
         <input
-          aria-label={`Rename thread ${thread.session.title}`}
+          aria-label={t("sidebar.renameThreadLabel", { name: thread.session.title })}
           className="workspace-rename__input"
           ref={threadMenu.renameInputRef}
           value={threadMenu.renameDraft}
@@ -974,8 +979,8 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(funct
           }}
         />
         <div className="workspace-rename__actions">
-          <button className="workspace-rename__button" type="button" onClick={threadMenu.cancelRename}>Cancel</button>
-          <button className="workspace-rename__button workspace-rename__button--primary" type="submit">Save</button>
+          <button className="workspace-rename__button" type="button" onClick={threadMenu.cancelRename}>{t("common.cancel")}</button>
+          <button className="workspace-rename__button workspace-rename__button--primary" type="submit">{t("common.save")}</button>
         </div>
       </form>
     ) : null}

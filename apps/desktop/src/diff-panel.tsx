@@ -6,6 +6,8 @@ import { InlineDiff } from "./diff-inline";
 import { FileIcon, FolderIcon, RefreshIcon } from "./icons";
 import { extensionToLanguage } from "./syntax-highlight";
 import { loadReviewed, pruneReviewed, saveReviewed } from "./reviewed-files-store";
+import { useTranslation } from "react-i18next";
+import i18n from "./i18n";
 
 interface WorkbenchChangedFile extends ChangedFileEntry {
   readonly workspaceId: string;
@@ -44,6 +46,7 @@ export function DiffPanel({
   fileRequest,
   contexts,
 }: DiffPanelProps) {
+  const { t } = useTranslation();
   const [filesByWorkspace, setFilesByWorkspace] = useState<Readonly<Record<string, readonly string[]>>>({});
   const [changedByWorkspace, setChangedByWorkspace] =
     useState<Readonly<Record<string, readonly ChangedFileEntry[]>>>({});
@@ -308,19 +311,19 @@ export function DiffPanel({
     <section className={`diff-panel file-workbench file-workbench--${panelMode}`}>
       <div className="diff-panel__header file-workbench__header">
         <div className="file-workbench__heading">
-          <h2 className="diff-panel__title">{panelMode === "changes" ? "Changes" : "Files"}</h2>
+          <h2 className="diff-panel__title">{panelMode === "changes" ? t("diff.changes") : t("diff.files")}</h2>
           <span className="file-workbench__subtitle">{buildSubtitle(activeContext)}</span>
         </div>
         {showReviewCounter ? (
           <span className="diff-panel__counter" data-testid="diff-panel-counter">
-            {`Reviewed ${reviewedCount} of ${changedRows.length}`}
+            {t("diff.reviewed", { reviewed: reviewedCount, total: changedRows.length })}
           </span>
         ) : null}
         <button
           className="icon-button"
           type="button"
           onClick={() => refresh({ force: true })}
-          aria-label="Refresh"
+          aria-label={t("common.refresh")}
           disabled={loading}
         >
           <RefreshIcon />
@@ -328,7 +331,7 @@ export function DiffPanel({
       </div>
 
       {showContextStrip ? (
-        <div className="file-workbench__context-strip" aria-label="File scopes">
+        <div className="file-workbench__context-strip" aria-label={t("diff.fileScopes")}>
           {contexts.map((context) => {
             const isActive = activeContext?.workspace.id === context.workspace.id;
             const changeCount = changedByWorkspace[context.workspace.id]?.length ?? 0;
@@ -349,13 +352,13 @@ export function DiffPanel({
 
       <div className="file-workbench__body">
         {panelMode === "files" ? (
-          <section className="file-workbench__section file-workbench__section--tree" aria-label="Workspace file tree">
+          <section className="file-workbench__section file-workbench__section--tree" aria-label={t("diff.workspaceTree")}>
             <div className="file-workbench__section-header">
-              <span>Workspace tree</span>
+              <span>{t("diff.workspaceTree")}</span>
               <span>{activeFiles.length}</span>
             </div>
             {activeTree.length === 0 ? (
-              <div className="diff-panel__empty">No indexed files</div>
+              <div className="diff-panel__empty">{t("diff.noIndexedFiles")}</div>
             ) : (
               <div className="file-workbench__tree" data-testid="file-workbench-tree">
                 {activeTree.map((node) => (
@@ -376,13 +379,13 @@ export function DiffPanel({
             )}
           </section>
         ) : (
-          <section className="file-workbench__section file-workbench__section--changes" aria-label="Changed files">
+          <section className="file-workbench__section file-workbench__section--changes" aria-label={t("diff.changedFiles")}>
             <div className="file-workbench__section-header">
-              <span>Changed files</span>
+              <span>{t("diff.changedFiles")}</span>
               <span>{changedRows.length}</span>
             </div>
             {changedRows.length === 0 ? (
-              <div className="diff-panel__empty">No changes</div>
+              <div className="diff-panel__empty">{t("diff.noChanges")}</div>
             ) : (
               <div className="diff-panel__file-list" ref={fileListRef}>
                 {changedGroups.map((group) =>
@@ -410,7 +413,7 @@ export function DiffPanel({
                         return (
                           <div className={className} key={`${file.workspaceId}:${file.path}`} data-file-path={file.path}>
                             <input
-                              aria-label={`Mark ${file.path} reviewed`}
+                              aria-label={t("diff.markReviewed", { path: file.path })}
                               className="diff-panel__reviewed-checkbox"
                               data-testid={`diff-panel-reviewed-${file.path}`}
                               type="checkbox"
@@ -437,7 +440,7 @@ export function DiffPanel({
                               onClick={() => handleStage(file)}
                               disabled={file.staged}
                             >
-                              {file.staged ? "Staged" : "Stage"}
+                              {file.staged ? t("diff.staged") : t("diff.stage")}
                             </button>
                           </div>
                         );
@@ -453,22 +456,22 @@ export function DiffPanel({
 
       <div className="diff-panel__viewer file-workbench__viewer">
         <div className="diff-panel__viewer-header file-workbench__viewer-header">
-          <span>{selectedFile?.path ?? "Select a file"}</span>
+          <span>{selectedFile?.path ?? t("diff.selectFile")}</span>
           {selectedFile && panelMode === "changes" ? (
-            <span className="file-workbench__viewer-modes" role="group" aria-label="Viewer mode">
+            <span className="file-workbench__viewer-modes" role="group" aria-label={t("diff.viewerMode")}>
               <button
                 className={viewerMode === "preview" ? "file-workbench__mode file-workbench__mode--active" : "file-workbench__mode"}
                 type="button"
                 onClick={() => setViewerMode("preview")}
               >
-                File
+                {t("diff.file")}
               </button>
               <button
                 className={viewerMode === "diff" ? "file-workbench__mode file-workbench__mode--active" : "file-workbench__mode"}
                 type="button"
                 onClick={() => setViewerMode("diff")}
               >
-                Diff
+                {t("diff.diff")}
               </button>
             </span>
           ) : null}
@@ -551,10 +554,10 @@ function renderViewer({
   readonly diffText: string;
 }) {
   if (!selectedFile) {
-    return <div className="diff-panel__empty">Select a file from the tree or changed files.</div>;
+    return <div className="diff-panel__empty">{i18n.t("diff.selectFileDescription")}</div>;
   }
   if (viewerLoading) {
-    return <div className="diff-panel__empty">Loading {viewerMode}...</div>;
+    return <div className="diff-panel__empty">{i18n.t("diff.loading", { mode: i18n.t(`diff.${viewerMode === "preview" ? "file" : "diff"}`) })}</div>;
   }
   if (viewerError) {
     return <div className="diff-panel__empty">{viewerError}</div>;
@@ -563,19 +566,19 @@ function renderViewer({
     return diffText ? (
       <InlineDiff diff={diffText} language={extensionToLanguage(selectedFile.path)} />
     ) : (
-      <div className="diff-panel__empty">No diff available for this file.</div>
+      <div className="diff-panel__empty">{i18n.t("diff.noDiff")}</div>
     );
   }
   if (!preview) {
-    return <div className="diff-panel__empty">No preview available.</div>;
+    return <div className="diff-panel__empty">{i18n.t("diff.noPreview")}</div>;
   }
   if (preview.binary) {
-    return <div className="diff-panel__empty">Binary or directory preview is not available.</div>;
+    return <div className="diff-panel__empty">{i18n.t("diff.binary")}</div>;
   }
   return (
     <pre className="file-workbench__preview" data-testid="file-workbench-preview">
       {preview.content}
-      {preview.truncated ? "\n\n[Preview truncated]" : ""}
+      {preview.truncated ? `\n\n[${i18n.t("diff.previewTruncated")}]` : ""}
     </pre>
   );
 }
@@ -651,7 +654,7 @@ function reviewedFileKey(workspaceId: string, filePath: string): string {
 
 function contextLabel(context: FileWorkbenchContext): string {
   if (context.role === "thread") {
-    return "Current thread";
+    return i18n.t("diff.currentThread");
   }
   if (context.role === "worktree") {
     return context.worktree?.branchName ?? context.workspace.branchName ?? context.workspace.name;
@@ -661,15 +664,15 @@ function contextLabel(context: FileWorkbenchContext): string {
 
 function buildSubtitle(context: FileWorkbenchContext | undefined): string {
   if (!context) {
-    return "No workspace selected";
+    return i18n.t("diff.noWorkspace");
   }
   if (context.role === "worktree") {
-    return `Worktree ${context.worktree?.branchName ?? context.workspace.name}`;
+    return i18n.t("diff.worktree", { name: context.worktree?.branchName ?? context.workspace.name });
   }
   return context.workspace.path;
 }
 
 function statusLabel(file: WorkbenchChangedFile): string {
   const branch = file.branchName ? ` · ${file.branchName}` : "";
-  return `${file.status}${branch}`;
+  return `${i18n.t(`diff.status.${file.status}`)}${branch}`;
 }

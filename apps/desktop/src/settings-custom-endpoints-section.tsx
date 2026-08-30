@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CUSTOM_PROVIDER_ID_PATTERN, isValidHttpBaseUrl } from "@pi-gui/pi-sdk-driver/custom-provider-types";
 import type { CustomProviderConfig, CustomProviderModelConfig } from "./ipc";
 import { SettingsGroup } from "./settings-utils";
+import { useTranslation } from "react-i18next";
+import i18n from "./i18n";
 
 interface SettingsCustomEndpointsSectionProps {
   readonly existingProviderIds: readonly string[];
@@ -16,6 +18,7 @@ export function SettingsCustomEndpointsSection({
   onSaveCustomProvider,
   onDeleteCustomProvider,
 }: SettingsCustomEndpointsSectionProps) {
+  const { t } = useTranslation();
   const [entries, setEntries] = useState<readonly CustomProviderConfig[]>([]);
   const [loadError, setLoadError] = useState<string | undefined>();
   const [dialog, setDialog] = useState<DialogMode>({ kind: "closed" });
@@ -73,8 +76,8 @@ export function SettingsCustomEndpointsSection({
   return (
     <>
       <SettingsGroup
-        title="Custom endpoints"
-        description="Add OpenAI-compatible endpoints (Ollama, vLLM, or your own server). Stored in ~/.pi/agent/models.json."
+        title={t("endpoints.title")}
+        description={t("endpoints.description")}
       >
         {loadError ? (
           <div className="settings-row">
@@ -83,7 +86,7 @@ export function SettingsCustomEndpointsSection({
         ) : null}
         {entries.length === 0 ? (
           <div className="settings-row">
-            <span className="settings-row__description">No custom endpoints yet.</span>
+            <span className="settings-row__description">{t("endpoints.none")}</span>
           </div>
         ) : (
           entries.map((entry) => (
@@ -91,7 +94,7 @@ export function SettingsCustomEndpointsSection({
               <div className="settings-row__label">
                 <div className="settings-row__title">{entry.providerId}</div>
                 <div className="settings-row__description">
-                  {entry.baseUrl} · {entry.models.length} model{entry.models.length === 1 ? "" : "s"}
+                  {entry.baseUrl} · {t("endpoints.modelCount", { count: entry.models.length })}
                 </div>
               </div>
               <div className="settings-row__control">
@@ -100,14 +103,14 @@ export function SettingsCustomEndpointsSection({
                   type="button"
                   onClick={() => setDialog({ kind: "edit", original: entry })}
                 >
-                  Edit
+                  {t("common.edit")}
                 </button>
                 <button
                   className="button button--secondary"
                   type="button"
                   onClick={() => void handleDelete(entry.providerId)}
                 >
-                  Remove
+                  {t("common.remove")}
                 </button>
               </div>
             </div>
@@ -115,14 +118,14 @@ export function SettingsCustomEndpointsSection({
         )}
         <div className="settings-row">
           <div className="settings-row__label">
-            <div className="settings-row__title">Add endpoint</div>
+            <div className="settings-row__title">{t("endpoints.add")}</div>
             <div className="settings-row__description">
-              Register a local or custom OpenAI-compatible server.
+              {t("endpoints.addDescription")}
             </div>
           </div>
           <div className="settings-row__control">
             <button className="button" type="button" onClick={() => setDialog({ kind: "create" })}>
-              Add endpoint
+              {t("endpoints.add")}
             </button>
           </div>
         </div>
@@ -148,6 +151,7 @@ interface CustomEndpointDialogProps {
 }
 
 function CustomEndpointDialog({ mode, existingProviderIds, onClose, onSave }: CustomEndpointDialogProps) {
+  const { t } = useTranslation();
   const initial = mode.kind === "edit" ? mode.original : undefined;
   const [providerId, setProviderId] = useState(initial?.providerId ?? "");
   const [baseUrl, setBaseUrl] = useState(initial?.baseUrl ?? "");
@@ -164,20 +168,16 @@ function CustomEndpointDialog({ mode, existingProviderIds, onClose, onSave }: Cu
   const selectedModelIds = useMemo(() => new Set(models.map((model) => model.id)), [models]);
   const isEdit = mode.kind === "edit";
 
-  const idValidationError = useMemo(() => validateProviderId(providerId, existingProviderIds, initial?.providerId), [
-    providerId,
-    existingProviderIds,
-    initial?.providerId,
-  ]);
+  const idValidationError = validateProviderId(providerId, existingProviderIds, initial?.providerId);
 
   const handleProbe = async () => {
     const api = window.piApp;
     if (!api) {
-      setProbeError("Desktop bridge is not available.");
+      setProbeError(t("endpoints.bridgeUnavailable"));
       return;
     }
     if (!isValidHttpBaseUrl(baseUrl)) {
-      setProbeError("Base URL must start with http:// or https://");
+      setProbeError(t("endpoints.invalidUrl"));
       return;
     }
     setProbePending(true);
@@ -222,11 +222,11 @@ function CustomEndpointDialog({ mode, existingProviderIds, onClose, onSave }: Cu
       return;
     }
     if (!isValidHttpBaseUrl(baseUrl)) {
-      setFormError("Base URL must start with http:// or https://");
+      setFormError(t("endpoints.invalidUrl"));
       return;
     }
     if (models.length === 0) {
-      setFormError("Select at least one model.");
+      setFormError(t("endpoints.selectModel"));
       return;
     }
     setSavePending(true);
@@ -257,15 +257,15 @@ function CustomEndpointDialog({ mode, existingProviderIds, onClose, onSave }: Cu
           }
         }}
       >
-        <div className="extension-dialog__title">{isEdit ? "Edit custom endpoint" : "Add custom endpoint"}</div>
+        <div className="extension-dialog__title">{isEdit ? t("endpoints.editTitle") : t("endpoints.addTitle")}</div>
         <p className="extension-dialog__body">
-          Configure an OpenAI-compatible server. The endpoint and API key are stored in plaintext at
+          {t("endpoints.storageNotice")}
           <code> ~/.pi/agent/models.json</code>.
         </p>
         <label className="settings-field">
-          <span>Provider ID</span>
+          <span>{t("endpoints.providerId")}</span>
           <input
-            aria-label="Provider ID"
+            aria-label={t("endpoints.providerId")}
             autoFocus={!isEdit}
             className="settings-search"
             disabled={isEdit || savePending}
@@ -277,14 +277,14 @@ function CustomEndpointDialog({ mode, existingProviderIds, onClose, onSave }: Cu
             <span className="settings-row__description settings-warning">{idValidationError}</span>
           ) : (
             <span className="settings-row__description">
-              Lowercase letters, digits, and dashes. Cannot be changed later.
+              {t("endpoints.providerIdHint")}
             </span>
           )}
         </label>
         <label className="settings-field">
-          <span>Base URL</span>
+          <span>{t("endpoints.baseUrl")}</span>
           <input
-            aria-label="Base URL"
+            aria-label={t("endpoints.baseUrl")}
             className="settings-search"
             disabled={savePending}
             placeholder="http://localhost:11434/v1"
@@ -292,37 +292,36 @@ function CustomEndpointDialog({ mode, existingProviderIds, onClose, onSave }: Cu
             onChange={(event) => setBaseUrl(event.target.value)}
           />
           <span className="settings-row__description">
-            Include the <code>/v1</code> suffix. Ollama: <code>http://localhost:11434/v1</code>. vLLM:{" "}
+            {t("endpoints.baseUrlHint")} Ollama: <code>http://localhost:11434/v1</code>. vLLM:{" "}
             <code>http://localhost:8000/v1</code>.
           </span>
         </label>
         <label className="settings-field">
-          <span>API key</span>
+          <span>{t("endpoints.apiKey")}</span>
           <input
-            aria-label="API key"
+            aria-label={t("endpoints.apiKey")}
             className="settings-search"
             disabled={savePending}
-            placeholder="vLLM: pass through; Ollama: leave blank"
+            placeholder={t("endpoints.apiKeyPlaceholder")}
             type="password"
             value={apiKey}
             onChange={(event) => setApiKey(event.target.value)}
           />
           <span className="settings-row__description">
-            Required by the storage format. For vLLM started with <code>--api-key</code>, enter that key. For Ollama
-            or other servers without auth, leave blank and a placeholder is saved.
+            {t("endpoints.apiKeyHint")}
           </span>
         </label>
 
         <div className="settings-field">
           <div className="settings-field__header">
-            <span>Models</span>
+            <span>{t("endpoints.models")}</span>
             <button
               className="button button--secondary"
               disabled={probePending || savePending}
               type="button"
               onClick={() => void handleProbe()}
             >
-              {probePending ? "Detecting…" : "Detect models"}
+              {probePending ? t("endpoints.detecting") : t("endpoints.detect")}
             </button>
           </div>
           {probeError ? (
@@ -336,14 +335,14 @@ function CustomEndpointDialog({ mode, existingProviderIds, onClose, onSave }: Cu
             disabled={savePending}
           />
           <p className="settings-row__description">
-            Tool calling is required. Smaller models (&lt; 7B) often do not emit OpenAI-style function calls cleanly.
+            {t("endpoints.toolCallingHint")}
           </p>
         </div>
 
         {formError ? <p className="extension-dialog__body settings-warning">{formError}</p> : null}
         <div className="extension-dialog__actions">
           <button className="button button--secondary" disabled={savePending} type="button" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </button>
           <button
             className="button"
@@ -351,7 +350,7 @@ function CustomEndpointDialog({ mode, existingProviderIds, onClose, onSave }: Cu
             type="button"
             onClick={() => void handleSave()}
           >
-            {isEdit ? "Save changes" : "Add endpoint"}
+            {isEdit ? t("endpoints.saveChanges") : t("endpoints.add")}
           </button>
         </div>
       </div>
@@ -368,6 +367,7 @@ interface ModelChecklistProps {
 }
 
 function ModelChecklist({ probed, selected, onToggle, onManualAdd, disabled }: ModelChecklistProps) {
+  const { t } = useTranslation();
   const [manualDraft, setManualDraft] = useState("");
   const selectedIds = useMemo(() => new Set(selected.map((model) => model.id)), [selected]);
   const knownIds = useMemo(() => new Set([...probed, ...selected.map((model) => model.id)]), [probed, selected]);
@@ -381,7 +381,7 @@ function ModelChecklist({ probed, selected, onToggle, onManualAdd, disabled }: M
     <div className="settings-disclosure__body">
       {knownIds.size === 0 ? (
         <p className="settings-row__description">
-          Click &ldquo;Detect models&rdquo; or type a model ID below to add one manually.
+          {t("endpoints.emptyModels")}
         </p>
       ) : (
         <ul className="settings-list">
@@ -389,7 +389,7 @@ function ModelChecklist({ probed, selected, onToggle, onManualAdd, disabled }: M
             <li key={id} className="settings-row">
               <label className="settings-row__label">
                 <input
-                  aria-label={`Enable ${id}`}
+                  aria-label={t("endpoints.enableModel", { id })}
                   type="checkbox"
                   checked={selectedIds.has(id)}
                   disabled={disabled}
@@ -403,10 +403,10 @@ function ModelChecklist({ probed, selected, onToggle, onManualAdd, disabled }: M
       )}
       <div className="settings-row">
         <input
-          aria-label="Add model ID manually"
+          aria-label={t("endpoints.addModelId")}
           className="settings-search"
           disabled={disabled}
-          placeholder="Add model ID manually"
+          placeholder={t("endpoints.addModelId")}
           value={manualDraft}
           onChange={(event) => setManualDraft(event.target.value)}
           onKeyDown={(event) => {
@@ -422,7 +422,7 @@ function ModelChecklist({ probed, selected, onToggle, onManualAdd, disabled }: M
           type="button"
           onClick={submitManual}
         >
-          Add
+          {t("common.add")}
         </button>
       </div>
     </div>
@@ -436,13 +436,13 @@ function validateProviderId(
 ): string | undefined {
   const trimmed = candidate.trim();
   if (!trimmed) {
-    return "Provider ID is required.";
+    return i18n.t("endpoints.idRequired");
   }
   if (!CUSTOM_PROVIDER_ID_PATTERN.test(trimmed)) {
-    return "Use lowercase letters, digits, and dashes (max 64 chars).";
+    return i18n.t("endpoints.idInvalid");
   }
   if (trimmed !== editing && existing.includes(trimmed)) {
-    return `Provider ID "${trimmed}" is already in use.`;
+    return i18n.t("endpoints.idInUse", { id: trimmed });
   }
   return undefined;
 }

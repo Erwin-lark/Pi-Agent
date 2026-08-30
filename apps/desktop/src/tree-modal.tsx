@@ -7,6 +7,8 @@ import type {
 } from "@pi-gui/session-driver/types";
 import { trapDialogFocus } from "./dialog-focus";
 import { ChevronDownIcon, ChevronRightIcon } from "./icons";
+import { useTranslation } from "react-i18next";
+import i18n from "./i18n";
 
 interface TreeModalProps {
   readonly tree?: SessionTreeSnapshot;
@@ -52,6 +54,7 @@ export function TreeModal({
   onClose,
   onNavigate,
 }: TreeModalProps) {
+  const { t } = useTranslation();
   const [step, setStep] = useState<"select" | "summary">("select");
   const [search, setSearch] = useState("");
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
@@ -261,11 +264,11 @@ export function TreeModal({
       >
         <div className="tree-modal__header">
           <div>
-            <div className="tree-modal__eyebrow">Session tree</div>
-            <h2 className="tree-modal__title">{step === "summary" ? "Switch branch" : "Browse branches"}</h2>
+            <div className="tree-modal__eyebrow">{t("tree.eyebrow")}</div>
+            <h2 className="tree-modal__title">{step === "summary" ? t("tree.switchBranch") : t("tree.browse")}</h2>
           </div>
           <button
-            aria-label="Close tree modal"
+            aria-label={t("tree.close")}
             className="tree-modal__close"
             disabled={submitting}
             type="button"
@@ -289,7 +292,7 @@ export function TreeModal({
 
         {loading ? (
           <div className="tree-modal__loading" data-testid="tree-modal-loading">
-            Loading session tree…
+            {t("tree.loading")}
           </div>
         ) : null}
 
@@ -298,10 +301,10 @@ export function TreeModal({
             <div className="tree-modal__search-row">
               <input
                 autoFocus
-                aria-label="Search session tree"
+                aria-label={t("tree.search")}
                 className="tree-modal__search"
                 data-testid="tree-modal-search"
-                placeholder="Search visible tree entries"
+                placeholder={t("tree.searchPlaceholder")}
                 ref={searchRef}
                 value={search}
                 onChange={(event) => {
@@ -311,16 +314,16 @@ export function TreeModal({
               />
               <div className="tree-modal__meta">
                 {searching
-                  ? "Search expands matching branches."
+                  ? t("tree.searchHint")
                   : currentLeafId
-                    ? "Tree opens at the most recent entries."
-                    : "Select a node to branch from it."}
+                    ? t("tree.recentHint")
+                    : t("tree.selectHint")}
               </div>
             </div>
 
             <div className="tree-modal__list" data-testid="tree-modal-list" ref={setListElement}>
               {displayRows.length === 0 ? (
-                <div className="tree-modal__empty">No matching nodes.</div>
+                <div className="tree-modal__empty">{t("tree.noMatches")}</div>
               ) : (
                 displayRows.map((row) => {
                   const isSelected = row.node.id === selectedId;
@@ -331,7 +334,7 @@ export function TreeModal({
                       key={row.node.id}
                     >
                       <button
-                        aria-label={row.expanded ? "Collapse branch" : "Expand branch"}
+                        aria-label={row.expanded ? t("tree.collapse") : t("tree.expand")}
                         className={`tree-row__toggle ${row.hasChildren ? "" : "tree-row__toggle--hidden"}`}
                         disabled={searching || !row.hasChildren}
                         tabIndex={-1}
@@ -368,11 +371,11 @@ export function TreeModal({
 
             <div className="tree-modal__footer">
               <div className="tree-modal__hint">
-                Selecting a user prompt reopens it in the composer. Selecting any other node jumps directly there.
+                {t("tree.selectionHint")}
               </div>
               <div className="tree-modal__actions">
                 <button className="button button--secondary" type="button" onClick={onClose}>
-                  Cancel
+                  {t("common.cancel")}
                 </button>
                 <button
                   className="button button--primary"
@@ -380,7 +383,7 @@ export function TreeModal({
                   type="button"
                   onClick={() => setStep("summary")}
                 >
-                  {currentLeafSelected ? "Already here" : "Continue"}
+                  {currentLeafSelected ? t("tree.alreadyHere") : t("tree.continue")}
                 </button>
               </div>
             </div>
@@ -390,7 +393,7 @@ export function TreeModal({
         {!loading && tree && step === "summary" ? (
           <div className="tree-modal__summary-step" data-testid="tree-summary-step">
             <div className="tree-modal__summary-copy">
-              You&apos;re leaving the current branch. Choose whether pi should summarize the abandoned path before switching.
+              {t("tree.leaving")}
             </div>
             <div className="tree-summary-options">
               <button
@@ -398,33 +401,33 @@ export function TreeModal({
                 type="button"
                 onClick={() => setSummaryMode("none")}
               >
-                <span className="tree-summary-option__title">No summary</span>
-                <span className="tree-summary-option__description">Jump immediately with no branch summary.</span>
+                <span className="tree-summary-option__title">{t("tree.noSummary")}</span>
+                <span className="tree-summary-option__description">{t("tree.noSummaryDescription")}</span>
               </button>
               <button
                 className={`tree-summary-option ${summaryMode === "summary" ? "tree-summary-option--selected" : ""}`}
                 type="button"
                 onClick={() => setSummaryMode("summary")}
               >
-                <span className="tree-summary-option__title">Summarize</span>
-                <span className="tree-summary-option__description">Generate a branch summary before switching.</span>
+                <span className="tree-summary-option__title">{t("tree.summarize")}</span>
+                <span className="tree-summary-option__description">{t("tree.summarizeDescription")}</span>
               </button>
               <button
                 className={`tree-summary-option ${summaryMode === "custom" ? "tree-summary-option--selected" : ""}`}
                 type="button"
                 onClick={() => setSummaryMode("custom")}
               >
-                <span className="tree-summary-option__title">Summarize with custom prompt</span>
-                <span className="tree-summary-option__description">Provide extra instructions for the summary.</span>
+                <span className="tree-summary-option__title">{t("tree.custom")}</span>
+                <span className="tree-summary-option__description">{t("tree.customDescription")}</span>
               </button>
             </div>
 
             {summaryMode === "custom" ? (
               <textarea
                 autoFocus
-                aria-label="Custom summary instructions"
+                aria-label={t("tree.customLabel")}
                 className="tree-modal__custom-instructions"
-                placeholder="Focus the summary on decisions, changed files, and unresolved risks."
+                placeholder={t("tree.customPlaceholder")}
                 ref={customInstructionsRef}
                 value={customInstructions}
                 onChange={(event) => setCustomInstructions(event.target.value)}
@@ -434,10 +437,10 @@ export function TreeModal({
             <div className="tree-modal__footer">
               <div className="tree-modal__hint">
                 {submitting
-                  ? "Switching branches…"
+                  ? t("tree.switching")
                   : summaryMode === "none"
-                    ? "The current branch will be left as-is."
-                    : "The summary will be attached to the branch you switch to."}
+                    ? t("tree.leftAsIs")
+                    : t("tree.summaryAttached")}
               </div>
               <div className="tree-modal__actions">
                 <button
@@ -446,7 +449,7 @@ export function TreeModal({
                   type="button"
                   onClick={() => setStep("select")}
                 >
-                  Back
+                  {t("tree.back")}
                 </button>
                 <button
                   className="button button--primary"
@@ -455,7 +458,7 @@ export function TreeModal({
                   type="button"
                   onClick={handleSubmit}
                 >
-                  {submitting ? "Switching…" : "Switch branch"}
+                  {submitting ? t("tree.switchingShort") : t("tree.switchBranch")}
                 </button>
               </div>
             </div>
@@ -698,7 +701,7 @@ function buildTreeRowLine(row: TreeRow, currentLeafId: string | null): string {
   const prefix = buildTreePrefix(row);
   const pathMarker = row.node.id === currentLeafId ? "• " : row.isOnActivePath ? "· " : "  ";
   const label = row.node.label ? `[${row.node.label}] ` : "";
-  const current = row.node.id === currentLeafId ? "  ← current" : "";
+  const current = row.node.id === currentLeafId ? `  ← ${i18n.t("tree.current")}` : "";
   return `${prefix}${pathMarker}${label}${formatTreeNodeDisplayText(row.node)}${current}`;
 }
 
@@ -737,26 +740,26 @@ function formatTreeNodeDisplayText(node: SessionTreeNodeSnapshot): string {
     case "message":
       switch (node.role) {
         case "user":
-          return `user: ${node.preview ?? "(empty)"}`;
+          return `${i18n.t("tree.user")}: ${node.preview ?? i18n.t("tree.empty")}`;
         case "assistant":
-          return `assistant: ${node.preview ?? "(no content)"}`;
+          return `${i18n.t("tree.assistant")}: ${node.preview ?? i18n.t("tree.noContent")}`;
         case "toolResult":
-          return node.preview ?? "[tool]";
+          return node.preview ?? `[${i18n.t("tree.tool")}]`;
         case "bashExecution":
-          return `[bash]: ${node.preview ?? "(no command)"}`;
+          return `[bash]: ${node.preview ?? i18n.t("tree.noCommand")}`;
         case "branchSummary":
-          return `[branch summary]: ${node.preview ?? "(empty)"}`;
+          return `[${i18n.t("tree.branchSummary")}]: ${node.preview ?? i18n.t("tree.empty")}`;
         case "compactionSummary":
-          return `[compaction]: ${node.preview ?? "(empty)"}`;
+          return `[${i18n.t("tree.compaction")}]: ${node.preview ?? i18n.t("tree.empty")}`;
         default:
-          return `[${node.role ?? "message"}]${node.preview ? ` ${node.preview}` : ""}`;
+          return `[${node.role ?? i18n.t("tree.message")}]${node.preview ? ` ${node.preview}` : ""}`;
       }
     case "custom_message":
-      return `[${node.customType ?? "custom"}]: ${node.preview ?? "(empty)"}`;
+      return `[${node.customType ?? i18n.t("tree.customNode")}]: ${node.preview ?? i18n.t("tree.empty")}`;
     case "compaction":
-      return `[compaction: ${node.preview ?? "summary"}]`;
+      return `[${i18n.t("tree.compaction")}: ${node.preview ?? i18n.t("tree.summary")}]`;
     case "branch_summary":
-      return `[branch summary]: ${node.preview ?? "(empty)"}`;
+      return `[${i18n.t("tree.branchSummary")}]: ${node.preview ?? i18n.t("tree.empty")}`;
     default:
       return node.preview ? `${node.title}: ${node.preview}` : node.title;
   }

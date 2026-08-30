@@ -168,13 +168,13 @@ export function ProviderRow({
 function describeProviderStatus(provider: RuntimeSnapshot["providers"][number]): string {
   switch (provider.authSource) {
     case "oauth":
-      return "OAuth · connected";
+      return i18n.t("providers.oauthConnected");
     case "auth_file":
-      return "API key · connected";
+      return i18n.t("providers.apiKeyConnected");
     case "env":
-      return "Environment variable · connected";
+      return i18n.t("providers.envConnected");
     case "external":
-      return provider.hasAuth ? "Configured externally · connected" : "Configure externally";
+      return provider.hasAuth ? i18n.t("providers.externalConnected") : i18n.t("providers.configureExternally");
     default:
       if (provider.oauthSupported) {
         return "OAuth";
@@ -182,7 +182,7 @@ function describeProviderStatus(provider: RuntimeSnapshot["providers"][number]):
       if (provider.apiKeySetupSupported) {
         return "API key";
       }
-      return provider.authType === "api_key" ? "API key" : "Built in";
+      return provider.authType === "api_key" ? "API key" : i18n.t("providers.builtIn");
   }
 }
 
@@ -201,7 +201,7 @@ function resolveProviderAction(
   if (provider.authSource === "oauth") {
     return {
       disabled: false,
-      label: "Logout",
+      label: i18n.t("providers.logout"),
       onClick: () => onLogoutProvider(provider.id),
     };
   }
@@ -209,7 +209,7 @@ function resolveProviderAction(
   if (provider.oauthSupported && provider.authSource === "none") {
     return {
       disabled: false,
-      label: "Login",
+      label: i18n.t("providers.login"),
       onClick: () => onLoginProvider(provider.id),
     };
   }
@@ -217,7 +217,7 @@ function resolveProviderAction(
   if (provider.apiKeySetupSupported && (provider.authSource === "none" || provider.authSource === "auth_file")) {
     return {
       disabled: false,
-      label: provider.authSource === "auth_file" ? "Manage" : "Set API key",
+      label: provider.authSource === "auth_file" ? i18n.t("providers.manage") : i18n.t("providers.setApiKey"),
       onClick: () => onConfigureApiKey(provider),
     };
   }
@@ -228,6 +228,6 @@ function resolveProviderAction(
 
   return {
     disabled: true,
-    label: "Configure externally",
+    label: i18n.t("providers.configureExternally"),
   };
 }

@@ -3,6 +3,7 @@ import type { AppView, SessionRecord, WorkspaceRecord, WorktreeRecord } from "./
 import { DiffIcon, FileIcon, PromptRailIcon, TerminalIcon } from "./icons";
 import { getDesktopShortcutLabel, type PiDesktopApi } from "./ipc";
 import type { WorkspaceMenuState } from "./hooks/use-workspace-menu";
+import { useTranslation } from "react-i18next";
 
 interface TopbarProps {
   readonly activeView: AppView;
@@ -28,6 +29,7 @@ interface TopbarProps {
 }
 
 export function Topbar(props: TopbarProps) {
+  const { t } = useTranslation();
   const {
     activeView,
     rootWorkspace,
@@ -70,7 +72,7 @@ export function Topbar(props: TopbarProps) {
     <header className="topbar" data-testid="topbar" onDoubleClick={handleDoubleClick}>
       <div className="topbar__title">
         <span className="topbar__workspace">
-          {rootWorkspace ? rootWorkspace.name : "Open a folder to begin"}
+          {rootWorkspace ? rootWorkspace.name : t("topbar.openFolderToBegin")}
         </span>
         {selectedWorkspace && activeView === "threads" ? (
           <>
@@ -83,7 +85,7 @@ export function Topbar(props: TopbarProps) {
                 type="button"
                 onClick={() => wsMenu.setEnvironmentMenuOpen((current) => !current)}
               >
-                {selectedWorkspace.kind === "worktree" ? selectedWorktree?.name ?? selectedWorkspace.name : "Local"}
+                {selectedWorkspace.kind === "worktree" ? selectedWorktree?.name ?? selectedWorkspace.name : t("app.local")}
               </button>
               {wsMenu.environmentMenuOpen && rootWorkspace ? (
                 <div className="workspace-menu environment-picker__menu">
@@ -92,7 +94,7 @@ export function Topbar(props: TopbarProps) {
                     type="button"
                     onClick={() => wsMenu.selectWorkspace(rootWorkspace.id)}
                   >
-                    Local
+                    {t("app.local")}
                   </button>
                   {activeWorktrees.map((worktree) => {
                     const linkedWorkspace = workspaces.find(
@@ -112,7 +114,7 @@ export function Topbar(props: TopbarProps) {
                         }}
                       >
                         {worktree.name}
-                        {!worktreeSelectable ? ` (${worktree.status !== "ready" ? worktree.status : "unavailable"})` : ""}
+                        {!worktreeSelectable ? ` (${worktree.status !== "ready" ? worktree.status : t("topbar.unavailable")})` : ""}
                       </button>
                     );
                   })}
@@ -129,7 +131,7 @@ export function Topbar(props: TopbarProps) {
         ) : activeView === "new-thread" && rootWorkspace ? (
           <>
             <span className="topbar__separator">/</span>
-            <span className="topbar__session">New thread</span>
+            <span className="topbar__session">{t("navigation.newThread")}</span>
           </>
         ) : null}
       </div>
@@ -139,7 +141,7 @@ export function Topbar(props: TopbarProps) {
           active={terminalVisible}
           disabled={!terminalAvailable}
           icon={<TerminalIcon />}
-          label="Toggle terminal"
+          label={t("settings.general.toggleTerminal")}
           shortcut={terminalShortcut}
           onClick={onToggleTerminal}
         />
@@ -147,7 +149,7 @@ export function Topbar(props: TopbarProps) {
           active={changesVisible}
           disabled={!panelAvailable}
           icon={<DiffIcon />}
-          label="Toggle changes"
+          label={t("topbar.toggleChanges")}
           shortcut={diffShortcut}
           onClick={onToggleChanges}
         />
@@ -155,13 +157,13 @@ export function Topbar(props: TopbarProps) {
           active={filesVisible}
           disabled={!panelAvailable}
           icon={<FileIcon />}
-          label="Toggle files"
+          label={t("topbar.toggleFiles")}
           onClick={onToggleFiles}
         />
         <TopbarActionButton
           active={promptRailVisible}
           icon={<PromptRailIcon />}
-          label={promptRailVisible ? "Hide prompt navigation" : "Show prompt navigation"}
+          label={promptRailVisible ? t("topbar.hidePromptNavigation") : t("topbar.showPromptNavigation")}
           onClick={onTogglePromptRail}
         />
       </div>

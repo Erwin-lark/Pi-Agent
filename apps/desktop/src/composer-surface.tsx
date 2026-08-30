@@ -11,6 +11,7 @@ import { hasFilesInDataTransfer } from "./composer-attachments";
 import { ExtensionDock, type ExtensionDockModel } from "./extension-session-ui";
 import { ExtensionIcon, FileIcon, ModelIcon, ReasoningIcon, SettingsIcon, SkillIcon, SparkIcon, StatusIcon } from "./icons";
 import { QueuedComposerMessages } from "./queued-composer-messages";
+import { useTranslation } from "react-i18next";
 
 type ExtensionMentionOption = Extract<MentionOption, { kind: "extension" }>;
 type FileMentionOption = Extract<MentionOption, { kind: "file" }>;
@@ -102,8 +103,21 @@ export function ComposerSurface({
   onToggleExtensionDock,
   footer,
 }: ComposerSurfaceProps) {
+  const { t } = useTranslation();
   const [isDragActive, setIsDragActive] = useState(false);
   const dragDepthRef = useRef(0);
+  const commandTitle = (command: ComposerSlashCommand) =>
+    command.section === "host" ? t(`commands.${command.kind}.title`, { defaultValue: command.title }) : command.title;
+  const commandDescription = (command: ComposerSlashCommand) =>
+    command.section === "host" ? t(`commands.${command.kind}.description`, { defaultValue: command.description }) : command.description;
+  const slashOptionLabel = (option: ComposerSlashOption) =>
+    selectedSlashCommand?.kind === "thinking"
+      ? t(`settings.general.thinking.${option.value}`, { defaultValue: option.label })
+      : option.label;
+  const slashOptionDescription = (option: ComposerSlashOption) =>
+    selectedSlashCommand?.kind === "thinking"
+      ? t(`model.reasoning.${option.value}`, { defaultValue: option.description })
+      : option.description;
 
   const clearDragState = () => {
     dragDepthRef.current = 0;
@@ -157,7 +171,7 @@ export function ComposerSurface({
     >
       {isDragActive ? (
         <div className="composer__drop-indicator" data-testid="composer-drop-indicator">
-          Drop images or files to attach
+          {t("composer.dropFiles")}
         </div>
       ) : null}
       {activeSlashCommand ? (
@@ -166,13 +180,15 @@ export function ComposerSurface({
             <SlashCommandIcon command={activeSlashCommand} />
           </span>
           <span className="composer__slash-intent-body">
-            <span className="composer__slash-intent-title">{activeSlashCommand.title}</span>
+            <span className="composer__slash-intent-title">{commandTitle(activeSlashCommand)}</span>
             {activeSlashCommandMeta ? (
-              <span className="composer__slash-intent-meta">{activeSlashCommandMeta}</span>
+              <span className="composer__slash-intent-meta">
+                {activeSlashCommand.section === "host" ? commandDescription(activeSlashCommand) : activeSlashCommandMeta}
+              </span>
             ) : null}
           </span>
           <button
-            aria-label={`Clear ${activeSlashCommand.title}`}
+            aria-label={t("composer.clearCommand", { name: commandTitle(activeSlashCommand) })}
             className="composer__slash-intent-clear"
             type="button"
             onClick={onClearSlashCommand}
@@ -206,7 +222,7 @@ export function ComposerSurface({
               )}
               <span className="composer-attachment__name">{attachment.name}</span>
               <button
-                aria-label={`Remove ${attachment.name}`}
+                aria-label={t("composer.removeAttachment", { name: attachment.name })}
                 className="composer-attachment__remove"
                 type="button"
                 onClick={() => onRemoveAttachment(attachment.id)}
@@ -250,7 +266,7 @@ export function ComposerSurface({
                         <span className="slash-menu__section-icon" aria-hidden="true">
                           {section.id === "runtime" ? <SparkIcon /> : <SettingsIcon />}
                         </span>
-                        <span>{section.title}</span>
+                        <span>{t(`commands.sections.${section.id}`, { defaultValue: section.title })}</span>
                       </div>
                     ) : null}
                     {section.items.map((command) => (
@@ -266,13 +282,13 @@ export function ComposerSurface({
                         {command.section === "runtime" ? (
                           <span className="slash-menu__content slash-menu__content--skill">
                             <span className="slash-menu__line">
-                              <span className="slash-menu__title">{command.title}</span>
+                              <span className="slash-menu__title">{commandTitle(command)}</span>
                               {command.sourceLabel ? <span className="slash-menu__skill-badge">{command.sourceLabel}</span> : null}
                               {command.compatibility?.status === "terminal-only" ? (
-                                <span className="slash-menu__skill-badge slash-menu__skill-badge--warning">Terminal-only</span>
+                                <span className="slash-menu__skill-badge slash-menu__skill-badge--warning">{t("composer.terminalOnly")}</span>
                               ) : null}
                             </span>
-                            <span className="slash-menu__description">{command.description}</span>
+                            <span className="slash-menu__description">{commandDescription(command)}</span>
                             <span className="slash-menu__meta">
                               <span className="slash-menu__command slash-menu__command--skill">{command.command}</span>
                             </span>
@@ -280,10 +296,10 @@ export function ComposerSurface({
                         ) : (
                           <span className="slash-menu__content">
                             <span className="slash-menu__line">
-                              <span className="slash-menu__title">{command.title}</span>
+                              <span className="slash-menu__title">{commandTitle(command)}</span>
                               <span className="slash-menu__command">{command.command}</span>
                             </span>
-                            <span className="slash-menu__description">{command.description}</span>
+                            <span className="slash-menu__description">{commandDescription(command)}</span>
                           </span>
                         )}
                       </button>
@@ -294,7 +310,7 @@ export function ComposerSurface({
             ) : null}
             {showSlashOptionMenu && selectedSlashCommand ? (
               <div className="slash-menu slash-menu--options" data-testid="slash-options-menu" onWheel={(event) => event.stopPropagation()}>
-                <div className="slash-menu__search">{selectedSlashCommand.title}</div>
+                <div className="slash-menu__search">{commandTitle(selectedSlashCommand)}</div>
                 {slashOptions.length > 0
                   ? slashOptions.map((option) => (
                       <button
@@ -303,8 +319,8 @@ export function ComposerSurface({
                         type="button"
                         onClick={() => onSelectSlashOption(option)}
                       >
-                        <span className="slash-menu__option-title">{option.label}</span>
-                        <span className="slash-menu__option-description">{option.description}</span>
+                        <span className="slash-menu__option-title">{slashOptionLabel(option)}</span>
+                        <span className="slash-menu__option-description">{slashOptionDescription(option)}</span>
                       </button>
                     ))
                   : slashOptionEmptyState ? (
@@ -346,6 +362,7 @@ function MentionMenuSections({
   readonly onSelect: (option: MentionOption) => void;
   readonly onEnableExtension: (option: ExtensionMentionOption) => void;
 }) {
+  const { t } = useTranslation();
   const extensionOptions = options.filter((option): option is ExtensionMentionOption => option.kind === "extension");
   const fileOptions = options.filter((option): option is FileMentionOption => option.kind === "file");
 
@@ -353,7 +370,7 @@ function MentionMenuSections({
     <>
       {extensionOptions.length > 0 ? (
         <MentionMenuSection
-          title="Extensions"
+          title={t("navigation.extensions")}
           options={extensionOptions}
           selectedIndex={selectedIndex}
           allOptions={options}
@@ -363,7 +380,7 @@ function MentionMenuSections({
       ) : null}
       {fileOptions.length > 0 ? (
         <MentionMenuSection
-          title="Files"
+          title={t("composer.files")}
           options={fileOptions}
           selectedIndex={selectedIndex}
           allOptions={options}
@@ -417,6 +434,7 @@ function MentionMenuItem({
   readonly onSelect: (option: MentionOption) => void;
   readonly onEnableExtension: (option: ExtensionMentionOption) => void;
 }) {
+  const { t } = useTranslation();
   if (option.kind === "extension") {
     return (
       <div
@@ -441,7 +459,7 @@ function MentionMenuItem({
             <span className="mention-menu__line">
               <span className="mention-menu__filename">{option.displayName}</span>
               {option.enabled ? null : (
-                <span className="mention-menu__badge">{option.enabling ? "Enabling" : "Disabled"}</span>
+                <span className="mention-menu__badge">{option.enabling ? t("composer.enabling") : t("composer.disabled")}</span>
               )}
             </span>
             <span className="mention-menu__description">{option.description}</span>
@@ -455,7 +473,7 @@ function MentionMenuItem({
             type="button"
             onClick={() => onEnableExtension(option)}
           >
-            {option.enabling ? "Enabling" : "Enable"}
+            {option.enabling ? t("composer.enabling") : t("common.enable")}
           </button>
         )}
       </div>
