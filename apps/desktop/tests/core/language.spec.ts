@@ -7,11 +7,13 @@ import {
 } from "../helpers/electron-app";
 
 async function openSettings(page: Page, label: "设置" | "Settings"): Promise<void> {
+  const appearanceLabel = label === "设置" ? "外观" : "Appearance";
   const languageRadio = page.getByRole("radio", { name: label === "设置" ? "简体中文" : "Simplified Chinese" });
   if (await languageRadio.count()) {
     return;
   }
   await page.getByRole("button", { name: label, exact: true }).click();
+  await page.getByRole("button", { name: appearanceLabel, exact: true }).click();
   await expect(languageRadio).toBeVisible();
 }
 
@@ -30,7 +32,7 @@ test("defaults to Chinese, synchronizes language across windows, and persists it
 
     await firstWindow.getByRole("radio", { name: "English" }).check();
     await expect(firstWindow.locator("html")).toHaveAttribute("lang", "en");
-    await expect(firstWindow.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
+    await expect(firstWindow.getByRole("button", { name: "General", exact: true })).toBeVisible();
     await expect.poll(async () => (await getApplicationMenuItemInfo(firstRun, "file.new-window"))?.label).toBe("New Window");
 
     const existingWindows = new Set(firstRun.electronApp.windows());
@@ -41,11 +43,10 @@ test("defaults to Chinese, synchronizes language across windows, and persists it
     await secondWindow!.waitForLoadState("domcontentloaded");
     await expect(secondWindow!.locator("html")).toHaveAttribute("lang", "en");
 
-    await openSettings(secondWindow!, "Settings");
-    await secondWindow!.getByRole("radio", { name: "Simplified Chinese" }).check();
-    await expect(secondWindow!.locator("html")).toHaveAttribute("lang", "zh-CN");
+    await firstWindow.getByRole("radio", { name: "Simplified Chinese" }).check();
     await expect(firstWindow.locator("html")).toHaveAttribute("lang", "zh-CN");
-    await expect(firstWindow.getByRole("button", { name: "设置", exact: true })).toBeVisible();
+    await expect(secondWindow!.locator("html")).toHaveAttribute("lang", "zh-CN");
+    await expect(firstWindow.getByRole("button", { name: "通用", exact: true })).toBeVisible();
     await expect.poll(async () => (await getApplicationMenuItemInfo(firstRun, "file.new-window"))?.label).toBe("新建窗口");
   } finally {
     await firstRun.close();
@@ -55,7 +56,7 @@ test("defaults to Chinese, synchronizes language across windows, and persists it
   try {
     const window = await secondRun.firstWindow();
     await expect(window.locator("html")).toHaveAttribute("lang", "zh-CN");
-    await expect(window.getByRole("button", { name: "设置", exact: true })).toBeVisible();
+    await expect(window.getByRole("button", { name: "通用", exact: true })).toBeVisible();
   } finally {
     await secondRun.close();
   }

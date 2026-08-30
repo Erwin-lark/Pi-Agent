@@ -85,6 +85,7 @@ export function SettingsAppearanceSection({
       <SettingsGroup title={t("language.title")} description={t("language.description")}>
         <SettingsRow title={t("language.simplifiedChinese")}>
           <input
+            aria-label={t("language.simplifiedChinese")}
             checked={language === "zh-CN"}
             name="language"
             type="radio"
@@ -93,6 +94,7 @@ export function SettingsAppearanceSection({
         </SettingsRow>
         <SettingsRow title={t("language.english")}>
           <input
+            aria-label={t("language.english")}
             checked={language === "en"}
             name="language"
             type="radio"
