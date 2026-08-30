@@ -11,14 +11,7 @@ import { SkillsView } from "../skills-view";
 import { ExtensionsView } from "../extensions-view";
 import { SettingsView, type SettingsSection } from "../settings-view";
 import { SecondarySurface } from "../secondary-surface";
-
-const settingsNav = [
-  { id: "appearance", label: "Appearance" },
-  { id: "general", label: "General" },
-  { id: "providers", label: "Providers" },
-  { id: "models", label: "Models" },
-  { id: "notifications", label: "Notifications" },
-] as const;
+import { useTranslation } from "react-i18next";
 
 interface SecondarySurfacesProps {
   readonly api: NonNullable<typeof window.piApp>;
@@ -55,6 +48,14 @@ export function SecondarySurfaces({
   onBack,
   onTrySkill,
 }: SecondarySurfacesProps) {
+  const { t } = useTranslation();
+  const settingsNav = [
+    { id: "appearance", label: t("navigation.appearance") },
+    { id: "general", label: t("navigation.general") },
+    { id: "providers", label: t("navigation.providers") },
+    { id: "models", label: t("navigation.models") },
+    { id: "notifications", label: t("navigation.notifications") },
+  ] as const;
   const [notificationPermissionStatus, setNotificationPermissionStatus] =
     useState<DesktopNotificationPermissionStatus>("unknown");
   const [notificationPermissionPending, setNotificationPermissionPending] = useState(false);
@@ -256,10 +257,10 @@ export function SecondarySurfaces({
 
   if (activeView === "skills") {
     return (
-      <SecondarySurface onBack={onBack} testId="skills-surface" title="Skills">
+      <SecondarySurface onBack={onBack} testId="skills-surface" title={t("navigation.skills")}>
         <div className="surface-toolbar">
           <label className="surface-toolbar__field">
-            <span>Workspace</span>
+            <span>{t("common.workspace")}</span>
             <select
               value={skillsWorkspace?.id ?? ""}
               onChange={(event) => onSelectSkillsWorkspace(event.target.value)}
@@ -297,10 +298,10 @@ export function SecondarySurfaces({
 
   if (activeView === "extensions") {
     return (
-      <SecondarySurface onBack={onBack} testId="extensions-surface" title="Extensions">
+      <SecondarySurface onBack={onBack} testId="extensions-surface" title={t("navigation.extensions")}>
         <div className="surface-toolbar">
           <label className="surface-toolbar__field">
-            <span>Workspace</span>
+            <span>{t("common.workspace")}</span>
             <select
               value={extensionsWorkspace?.id ?? ""}
               onChange={(event) => onSelectExtensionsWorkspace(event.target.value)}
@@ -337,13 +338,13 @@ export function SecondarySurfaces({
       onBack={onBack}
       onSelectNav={(section) => onSelectSettingsSection(section as SettingsSection)}
       testId="settings-surface"
-      title="Settings"
+      title={t("navigation.settings")}
     >
       {settingsSection === "providers" ||
       (settingsSection === "models" && snapshot.modelSettingsScopeMode === "per-repo") ? (
         <div className="surface-toolbar">
           <label className="surface-toolbar__field">
-            <span>Workspace</span>
+            <span>{t("common.workspace")}</span>
             <select
               value={settingsWorkspace?.id ?? ""}
               onChange={(event) => onSelectSettingsWorkspace(event.target.value)}

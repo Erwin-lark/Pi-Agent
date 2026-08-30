@@ -30,6 +30,8 @@ export type DesktopNotificationPermissionStatus =
   | "unsupported"
   | "unknown";
 
+export type AppLanguage = "en" | "zh-CN";
+
 
 export interface CustomProviderModelConfig {
   readonly id: string;
@@ -147,6 +149,9 @@ export const desktopIpc = {
   setThemeMode: "pi-gui:set-theme-mode",
   setThemePresetId: "pi-gui:set-theme-preset-id",
   themeChanged: "pi-gui:theme-changed",
+  getLanguage: "pi-gui:get-language",
+  setLanguage: "pi-gui:set-language",
+  languageChanged: "pi-gui:language-changed",
   ping: "app:ping",
   openExternal: "app:open-external",
 } as const;
@@ -397,4 +402,7 @@ export interface PiDesktopApi {
   getResolvedTheme(): Promise<"light" | "dark">;
   setThemeMode(mode: "system" | "light" | "dark"): Promise<DesktopAppState>;
   onThemeChanged(callback: (theme: "light" | "dark") => void): () => void;
+  getLanguage(): Promise<AppLanguage>;
+  setLanguage(language: AppLanguage): Promise<AppLanguage>;
+  onLanguageChanged(callback: (language: AppLanguage) => void): () => void;
 }

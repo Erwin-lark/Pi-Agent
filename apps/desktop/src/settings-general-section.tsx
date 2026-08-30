@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { RuntimeSnapshot } from "@pi-gui/session-driver/runtime-types";
 import type { ModelSettingsScopeMode } from "./desktop-state";
 import { SettingsGroup, SettingsInfoRow, SettingsRow } from "./settings-utils";
+import { useTranslation } from "react-i18next";
 
 interface SettingsGeneralSectionProps {
   readonly runtime?: RuntimeSnapshot;
@@ -20,6 +21,7 @@ export function SettingsGeneralSection({
   onSetIntegratedTerminalShell,
   onToggleSkillCommands,
 }: SettingsGeneralSectionProps) {
+  const { t } = useTranslation();
   const connectedCount = runtime?.providers.filter((p) => p.hasAuth).length ?? 0;
   const [terminalShellDraft, setTerminalShellDraft] = useState(integratedTerminalShell);
 
@@ -35,13 +37,13 @@ export function SettingsGeneralSection({
 
   return (
     <>
-      <SettingsGroup title="General">
+      <SettingsGroup title={t("navigation.general")}>
         <SettingsInfoRow
-          label="Connected providers"
-          value={connectedCount > 0 ? String(connectedCount) : "None"}
+          label={t("settings.general.connectedProviders")}
+          value={connectedCount > 0 ? String(connectedCount) : t("common.none")}
         />
-        <SettingsInfoRow label="Discovered skills" value={String(runtime?.skills.length ?? 0)} />
-        <SettingsRow title="Model settings scope" description="Choose whether model defaults apply everywhere or per repo.">
+        <SettingsInfoRow label={t("settings.general.discoveredSkills")} value={String(runtime?.skills.length ?? 0)} />
+        <SettingsRow title={t("settings.general.modelScope")} description={t("settings.general.modelScopeDescription")}>
           <div className="settings-pill-row">
             <button
               className={`settings-pill${modelSettingsScopeMode === "app-global" ? " settings-pill--active" : ""}`}
@@ -49,7 +51,7 @@ export function SettingsGeneralSection({
               aria-pressed={modelSettingsScopeMode === "app-global"}
               onClick={() => onSetModelSettingsScopeMode("app-global")}
             >
-              App global
+              {t("settings.general.appGlobal")}
             </button>
             <button
               className={`settings-pill${modelSettingsScopeMode === "per-repo" ? " settings-pill--active" : ""}`}
@@ -57,21 +59,21 @@ export function SettingsGeneralSection({
               aria-pressed={modelSettingsScopeMode === "per-repo"}
               onClick={() => onSetModelSettingsScopeMode("per-repo")}
             >
-              Per repo
+              {t("settings.general.perRepo")}
             </button>
           </div>
         </SettingsRow>
-        <SettingsRow title="Enable skill slash commands" description="Keep skill slash commands available in the composer.">
+        <SettingsRow title={t("settings.general.skillCommands")} description={t("settings.general.skillCommandsDescription")}>
           <input
-            aria-label="Enable skill slash commands"
+            aria-label={t("settings.general.skillCommands")}
             checked={runtime?.settings.enableSkillCommands ?? true}
             type="checkbox"
             onChange={(event) => onToggleSkillCommands(event.target.checked)}
           />
         </SettingsRow>
-        <SettingsRow title="Shell of integrated terminal" description="Leave blank to use your default login shell.">
+        <SettingsRow title={t("settings.general.terminalShell")} description={t("settings.general.terminalShellDescription")}>
           <input
-            aria-label="Shell of integrated terminal"
+            aria-label={t("settings.general.terminalShell")}
             className="settings-text-input"
             placeholder="/bin/zsh"
             spellCheck={false}
@@ -88,13 +90,13 @@ export function SettingsGeneralSection({
         </SettingsRow>
       </SettingsGroup>
 
-      <SettingsGroup title="Shortcuts">
-        <SettingsInfoRow label="New thread" value="Cmd+Shift+O" />
-        <SettingsInfoRow label="Open settings" value="Cmd+," />
-        <SettingsInfoRow label="Toggle terminal" value="Cmd+J" />
-        <SettingsInfoRow label="New terminal tab" value="Cmd+T" />
-        <SettingsInfoRow label="Send message" value="Enter" />
-        <SettingsInfoRow label="New line" value="Shift+Enter" />
+      <SettingsGroup title={t("settings.general.shortcuts")}>
+        <SettingsInfoRow label={t("navigation.newThread")} value="Cmd+Shift+O" />
+        <SettingsInfoRow label={t("settings.general.openSettings")} value="Cmd+," />
+        <SettingsInfoRow label={t("settings.general.toggleTerminal")} value="Cmd+J" />
+        <SettingsInfoRow label={t("settings.general.newTerminalTab")} value="Cmd+T" />
+        <SettingsInfoRow label={t("settings.general.sendMessage")} value="Enter" />
+        <SettingsInfoRow label={t("settings.general.newLine")} value="Shift+Enter" />
       </SettingsGroup>
     </>
   );

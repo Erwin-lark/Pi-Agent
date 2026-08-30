@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { RuntimeSettingsSnapshot, RuntimeSnapshot } from "@pi-gui/session-driver/runtime-types";
+import i18n from "./i18n";
 
 export type SettingsSection = "appearance" | "general" | "providers" | "models" | "notifications";
 
@@ -16,39 +17,36 @@ export function settingsPill(active: boolean): string {
 }
 
 export function labelForThinking(level: NonNullable<RuntimeSettingsSnapshot["defaultThinkingLevel"]>): string {
-  if (level === "xhigh") {
-    return "Extra High";
-  }
-  return level.charAt(0).toUpperCase() + level.slice(1);
+  return i18n.t(`settings.general.thinking.${level}`);
 }
 
 export function sectionTitle(section: SettingsSection): string {
   switch (section) {
     case "appearance":
-      return "Appearance";
+      return i18n.t("navigation.appearance");
     case "providers":
-      return "Providers";
+      return i18n.t("navigation.providers");
     case "models":
-      return "Models";
+      return i18n.t("navigation.models");
     case "notifications":
-      return "Notifications";
+      return i18n.t("navigation.notifications");
     default:
-      return "General";
+      return i18n.t("navigation.general");
   }
 }
 
 export function sectionDescription(section: SettingsSection, workspaceName: string): string {
   switch (section) {
     case "appearance":
-      return "Choose a preset palette and light, dark, or automatic system mode.";
+      return i18n.t("settings.descriptions.appearance");
     case "providers":
-      return `Connect providers and manage auth for ${workspaceName}.`;
+      return i18n.t("settings.descriptions.providers", { workspace: workspaceName });
     case "models":
-      return "Choose the default model and which models appear in pickers.";
+      return i18n.t("settings.descriptions.models");
     case "notifications":
-      return "Manage both macOS notification access and which background events should alert you.";
+      return i18n.t("settings.descriptions.notifications");
     default:
-      return "Keep the high-value app and runtime controls close to hand.";
+      return i18n.t("settings.descriptions.general");
   }
 }
 

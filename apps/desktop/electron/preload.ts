@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { PRELOAD_DEV_RELOAD_MARKER } from "./dev-reload-preload-probe";
 import {
   desktopIpc,
+  type AppLanguage,
   type CustomProviderConfig,
   type CustomProviderProbeInput,
   type CustomProviderProbeResult,
@@ -301,6 +302,16 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.on(desktopIpc.themeChanged, handler);
     return () => {
       ipcRenderer.removeListener(desktopIpc.themeChanged, handler);
+    };
+  },
+  getLanguage: () => ipcRenderer.invoke(desktopIpc.getLanguage) as Promise<AppLanguage>,
+  setLanguage: (language: AppLanguage) =>
+    ipcRenderer.invoke(desktopIpc.setLanguage, language) as Promise<AppLanguage>,
+  onLanguageChanged: (callback: (language: AppLanguage) => void) => {
+    const handler = (_event: Electron.IpcRendererEvent, language: AppLanguage) => callback(language);
+    ipcRenderer.on(desktopIpc.languageChanged, handler);
+    return () => {
+      ipcRenderer.removeListener(desktopIpc.languageChanged, handler);
     };
   },
 });

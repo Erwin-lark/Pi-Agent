@@ -10,7 +10,6 @@ import {
   shell,
   type IpcMainInvokeEvent,
   type MenuItemConstructorOptions,
-  type MessageBoxOptions,
 } from "electron";
 import { isValidHttpBaseUrl } from "@pi-gui/pi-sdk-driver";
 import { randomUUID } from "node:crypto";
@@ -32,13 +31,14 @@ import { NotificationManager } from "./notification-manager";
 import {
   NotificationPermissionService,
 } from "./notification-permission";
-import { checkForUpdate, initUpdateChecker, openReleasesPage } from "./update-checker";
 import { ThemeManager } from "./theme-manager";
 import { TerminalService } from "./terminal-service";
 import type { AppView, DesktopAppState, ThemeMode, ThemePresetId } from "../src/desktop-state";
+import { getMainLanguage, mainT, setMainLanguage } from "./i18n";
 import {
   desktopIpc,
   getDesktopCommandFromShortcut,
+  type AppLanguage,
   type CustomProviderConfig,
   type CustomProviderProbeInput,
   type CustomProviderProbeResult,
@@ -92,7 +92,6 @@ const stopPublishingStateByWebContentsId = new Map<number, () => void>();
 const stopPublishingSelectedTranscriptByWebContentsId = new Map<number, () => void>();
 const stopTrackingWindowActivationByWebContentsId = new Map<number, () => void>();
 let stopNotifications: (() => void) | undefined;
-let stopUpdateChecker: (() => void) | undefined;
 let stopPruningTerminals: (() => void) | undefined;
 let retainedTerminalWorkspacePathSignature = "";
 const terminalFocusedWebContentsIds = new Set<number>();
@@ -191,7 +190,6 @@ function createTestExtensionContext(sessionRef: SessionRef): ExtensionContext {
   };
 }
 const OPEN_FOLDER_MENU_ITEM_ID = "file.open-folder";
-const CHECK_FOR_UPDATES_MENU_ITEM_ID = "app.check-for-updates";
 const QUIT_FLUSH_TIMEOUT_MS = 5_000;
 const MAX_CLIPBOARD_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_CLIPBOARD_IMAGE_DIMENSION = 8_192;
@@ -826,11 +824,11 @@ async function pickWorkspacePathViaDialog(parentWindow?: BrowserWindow | null): 
   const result = window
     ? await dialog.showOpenDialog(window, {
         properties: ["openDirectory"],
-        title: "Open workspace folder",
+        title: mainT("dialog.openWorkspace"),
       })
     : await dialog.showOpenDialog({
         properties: ["openDirectory"],
-        title: "Open workspace folder",
+        title: mainT("dialog.openWorkspace"),
       });
   if (result.canceled || result.filePaths.length === 0) {
     return undefined;
@@ -860,61 +858,6 @@ async function pickWorkspaceViaDialog(parentWindow?: BrowserWindow | null): Prom
   return runWindowScopedForWindow(window, () => addPickedWorkspace(window, workspacePath));
 }
 
-async function runManualUpdateCheck(): Promise<void> {
-  const window = mainWindow && canPublishToWindow(mainWindow) ? mainWindow : undefined;
-  const showDialog = (options: MessageBoxOptions) =>
-    window ? dialog.showMessageBox(window, options) : dialog.showMessageBox(options);
-
-  try {
-    const result = await checkForUpdate();
-
-    if (result.status === "update-available") {
-      // The manual menu path always confirms with a dialog — a notification may
-      // be silently suppressed if the OS permission is denied.
-      const choice = await showDialog({
-        type: "info",
-        title: "pi-gui",
-        message: `Version ${result.latestVersion} is available.`,
-        detail: `You have ${result.currentVersion}.`,
-        buttons: ["Download", "Later"],
-        defaultId: 0,
-        cancelId: 1,
-      });
-      if (choice.response === 0) {
-        await openReleasesPage();
-      }
-      return;
-    }
-
-    if (result.status === "up-to-date") {
-      await showDialog({
-        type: "info",
-        title: "pi-gui",
-        message: `You're up to date on version ${result.currentVersion}.`,
-        buttons: ["OK"],
-      });
-      return;
-    }
-
-    await showDialog({
-      type: "warning",
-      title: "pi-gui",
-      message: "Could not check for updates right now.",
-      detail: result.message,
-      buttons: ["OK"],
-    });
-  } catch (error) {
-    console.error("pi-gui: manual update check failed:", error);
-    await showDialog({
-      type: "warning",
-      title: "pi-gui",
-      message: "Could not check for updates right now.",
-      detail: error instanceof Error ? error.message : String(error),
-      buttons: ["OK"],
-    }).catch(() => undefined);
-  }
-}
-
 function installApplicationMenu(): void {
   if (process.platform !== "darwin") {
     return;
@@ -924,31 +867,23 @@ function installApplicationMenu(): void {
     {
       label: app.name,
       submenu: [
-        { role: "about" },
+        { role: "about", label: mainT("menu.about") },
         { type: "separator" },
-        {
-          id: CHECK_FOR_UPDATES_MENU_ITEM_ID,
-          label: "Check for Updates…",
-          click: () => {
-            void runManualUpdateCheck();
-          },
-        },
+        { role: "services", label: mainT("menu.services") },
         { type: "separator" },
-        { role: "services" },
+        { role: "hide", label: mainT("menu.hide") },
+        { role: "hideOthers", label: mainT("menu.hideOthers") },
+        { role: "unhide", label: mainT("menu.showAll") },
         { type: "separator" },
-        { role: "hide" },
-        { role: "hideOthers" },
-        { role: "unhide" },
-        { type: "separator" },
-        { role: "quit" },
+        { role: "quit", label: mainT("menu.quit") },
       ],
     },
     {
-      label: "File",
+      label: mainT("menu.file"),
       submenu: [
         {
           id: NEW_WINDOW_MENU_ITEM_ID,
-          label: "New Window",
+          label: mainT("menu.newWindow"),
           accelerator: "CommandOrControl+N",
           click: () => {
             createAppWindow(getForegroundAppView());
@@ -957,19 +892,19 @@ function installApplicationMenu(): void {
         { type: "separator" },
         {
           id: OPEN_FOLDER_MENU_ITEM_ID,
-          label: "Open Folder…",
+          label: mainT("menu.openFolder"),
           accelerator: "Command+O",
           click: () => {
             void pickWorkspaceViaDialog(mainWindow);
           },
         },
         { type: "separator" },
-        { role: "close" },
+        { role: "close", label: mainT("menu.close") },
       ],
     },
-    { role: "editMenu" },
-    { role: "viewMenu" },
-    { role: "windowMenu" },
+    { role: "editMenu", label: mainT("menu.edit") },
+    { role: "viewMenu", label: mainT("menu.view") },
+    { role: "windowMenu", label: mainT("menu.window") },
   ];
 
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
@@ -988,7 +923,7 @@ if (missingPaths.length > 0) {
   process.env.PATH = [...missingPaths, currentPath].join(":");
 }
 
-app.setName("pi");
+app.setName("pi-gui-zh");
 
 const configuredUserDataDir = process.env.PI_APP_USER_DATA_DIR?.trim() || app.getPath("userData");
 app.setPath("userData", configuredUserDataDir);
@@ -1119,10 +1054,6 @@ app.whenReady().then(async () => {
     },
   );
   stopNotifications = notificationManager.start();
-  if (!isDev) {
-    stopUpdateChecker = initUpdateChecker();
-  }
-
   ipcMain.handle(desktopIpc.ping, () =>
     devReloadMarkersEnabled ? `pi desktop ready:${MAIN_DEV_RELOAD_MARKER}` : "pi desktop ready",
   );
@@ -1135,6 +1066,17 @@ app.whenReady().then(async () => {
   ipcMain.handle(desktopIpc.setThemePresetId, (event, presetId: ThemePresetId) =>
     runWindowScopedForEvent(event, () => store.setThemePresetId(presetId)),
   );
+  ipcMain.handle(desktopIpc.getLanguage, () => getMainLanguage());
+  ipcMain.handle(desktopIpc.setLanguage, (_event, language: AppLanguage) => {
+    const resolvedLanguage = setMainLanguage(language);
+    installApplicationMenu();
+    for (const window of appWindows) {
+      if (canPublishToWindow(window)) {
+        window.webContents.send(desktopIpc.languageChanged, resolvedLanguage);
+      }
+    }
+    return resolvedLanguage;
+  });
   ipcMain.handle(desktopIpc.openExternal, (_event, url: string) => {
     const parsed = parseExternalWebUrl(url);
     if (!parsed) {
@@ -1362,11 +1304,11 @@ app.whenReady().then(async () => {
       window
         ? await dialog.showOpenDialog(window, {
             properties: ["openFile", "multiSelections"],
-            title: "Attach files",
+            title: mainT("dialog.attachFiles"),
           })
         : await dialog.showOpenDialog({
             properties: ["openFile", "multiSelections"],
-            title: "Attach files",
+            title: mainT("dialog.attachFiles"),
           });
     if (result.canceled || result.filePaths.length === 0) {
       return stateForWindow(window);
@@ -1488,8 +1430,6 @@ app.on("window-all-closed", () => {
     notificationManager = undefined;
     notificationPermissionService?.dispose();
     notificationPermissionService = undefined;
-    stopUpdateChecker?.();
-    stopUpdateChecker = undefined;
     stopPruningTerminals?.();
     stopPruningTerminals = undefined;
     terminalService?.dispose();
@@ -1504,8 +1444,6 @@ app.on("before-quit", (event) => {
   notificationManager = undefined;
   notificationPermissionService?.dispose();
   notificationPermissionService = undefined;
-  stopUpdateChecker?.();
-  stopUpdateChecker = undefined;
   stopPruningTerminals?.();
   stopPruningTerminals = undefined;
   terminalService?.dispose();
@@ -1664,7 +1602,7 @@ async function promptForText(
     minimizable: false,
     maximizable: false,
     fullscreenable: false,
-    title: "pi-gui",
+    title: "pi-gui-zh",
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
 
@@ -1727,8 +1665,8 @@ function promptDataUrl(message: string, placeholder: string): string {
   <div class="msg">${escapeHtml(message)}</div>
   <input id="pi-prompt-input" type="text" placeholder="${escapeHtml(placeholder)}" autofocus />
   <div class="row">
-    <button id="pi-prompt-cancel" type="button">Cancel</button>
-    <button id="pi-prompt-ok" type="button">OK</button>
+    <button id="pi-prompt-cancel" type="button">${escapeHtml(mainT("dialog.cancel"))}</button>
+    <button id="pi-prompt-ok" type="button">${escapeHtml(mainT("dialog.ok"))}</button>
   </div>
   <script>
     (function () {

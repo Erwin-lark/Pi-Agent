@@ -46,8 +46,10 @@ import { deriveWorkspaceContext } from "./workspace-context";
 import { useTreeForkModals } from "./hooks/use-tree-fork-modals";
 import { useComposerDraftSync } from "./hooks/use-composer-draft-sync";
 import { useSessionComposer } from "./hooks/use-session-composer";
+import { useTranslation } from "react-i18next";
 
 export default function App() {
+  const { t } = useTranslation();
   const [snapshot, setSnapshot, selectedTranscript] = useDesktopAppState();
   const [settingsSection, setSettingsSection] = useState<SettingsSection>("general");
   const [settingsWorkspaceId, setSettingsWorkspaceId] = useState("");
@@ -580,9 +582,9 @@ export default function App() {
     return (
       <div className="shell shell--loading">
         <main className="loading-card">
-          <div className="loading-card__eyebrow">pi-gui</div>
-          <h1>Loading sessions</h1>
-          <p>The desktop shell is restoring folder and thread state from the main process.</p>
+          <div className="loading-card__eyebrow">pi-gui-zh</div>
+          <h1>{t("app.loadingSessions")}</h1>
+          <p>{t("app.loadingDescription")}</p>
         </main>
       </div>
     );
@@ -864,9 +866,9 @@ export default function App() {
           ) : (
             <section className="canvas canvas--empty">
               <div className="empty-panel">
-                <div className="session-header__eyebrow">Workspace</div>
-                <h1>Open a folder to start</h1>
-                <p>Add a project folder before creating a new thread.</p>
+                <div className="session-header__eyebrow">{t("common.workspace")}</div>
+                <h1>{t("app.openFolderToStart")}</h1>
+                <p>{t("app.addFolderBeforeThread")}</p>
               </div>
             </section>
           )
@@ -877,8 +879,8 @@ export default function App() {
                 <div className="chat-header">
                   <div className="chat-header__eyebrow">
                     {selectedWorkspace.kind === "worktree"
-                      ? `${rootWorkspace?.name ?? selectedWorkspace.name} · ${selectedWorktree?.name ?? selectedWorkspace.branchName ?? "Worktree"}`
-                      : `${selectedWorkspace.name} · Local`}
+                      ? `${rootWorkspace?.name ?? selectedWorkspace.name} · ${selectedWorktree?.name ?? selectedWorkspace.branchName ?? t("app.worktree")}`
+                      : `${selectedWorkspace.name} · ${t("app.local")}`}
                   </div>
                   <div className="chat-header__row">
                     <h1 className="chat-header__title">{displayedSessionTitle}</h1>
@@ -891,16 +893,15 @@ export default function App() {
                 {showSchemaSkewNotice ? (
                   <div className="schema-skew-notice" role="status" data-testid="schema-skew-notice">
                     <span className="schema-skew-notice__text">
-                      This session was written by a newer version of pi — some content may not display. Update pi-gui
-                      (or open it with the pi CLI) to see everything.
+                      {t("app.schemaSkew")}
                     </span>
                     <button
                       type="button"
                       className="schema-skew-notice__dismiss"
-                      aria-label="Dismiss notice"
+                      aria-label={t("app.dismissNotice")}
                       onClick={() => dismissSchemaSkewNotice(selectedSessionKey)}
                     >
-                      Dismiss
+                      {t("app.dismiss")}
                     </button>
                   </div>
                 ) : null}
@@ -1007,16 +1008,16 @@ export default function App() {
         ) : selectedWorkspace ? (
           <section className="canvas canvas--empty">
             <div className="empty-panel">
-              <div className="session-header__eyebrow">Workspace</div>
+              <div className="session-header__eyebrow">{t("common.workspace")}</div>
               <h1>{selectedWorkspace.name}</h1>
-              <p>Create a thread for this folder, then jump between sessions from the sidebar.</p>
+              <p>{t("app.createThreadForFolder")}</p>
               <div className="empty-panel__actions">
                 <button
                   className="button button--primary"
                   type="button"
                   onClick={() => newThread.openSurface(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)}
                 >
-                  New thread
+                  {t("navigation.newThread")}
                 </button>
               </div>
             </div>
@@ -1024,9 +1025,9 @@ export default function App() {
         ) : (
           <section className="canvas canvas--empty">
             <div className="empty-panel">
-              <div className="session-header__eyebrow">Workspace</div>
-              <h1>Open a folder to start</h1>
-              <p>Add project folders, group sessions under them, and jump between threads from the sidebar.</p>
+              <div className="session-header__eyebrow">{t("common.workspace")}</div>
+              <h1>{t("app.openFolderToStart")}</h1>
+              <p>{t("app.workspaceOverview")}</p>
             </div>
           </section>
         )}
