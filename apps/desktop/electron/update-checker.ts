@@ -1,9 +1,9 @@
 import { app, net, Notification, shell } from "electron";
+import { mainT } from "./i18n";
 
-const RELEASES_URL =
-  "https://api.github.com/repos/minghinmatthewlam/pi-gui/releases?per_page=1";
-const RELEASES_PAGE =
-  "https://github.com/minghinmatthewlam/pi-gui/releases/latest";
+export const PI_AGENT_RELEASES_API_URL =
+  "https://api.github.com/repos/Erwin-lark/Pi-Agent/releases?per_page=1";
+export const PI_AGENT_RELEASES_PAGE = "https://github.com/Erwin-lark/Pi-Agent/releases";
 
 const CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000; // 4 hours
 const INITIAL_DELAY_MS = 15_000; // 15 seconds after launch
@@ -15,7 +15,7 @@ export type UpdateCheckResult =
   | { status: "error"; message: string };
 
 export function openReleasesPage(): Promise<void> {
-  return shell.openExternal(RELEASES_PAGE);
+  return shell.openExternal(PI_AGENT_RELEASES_PAGE);
 }
 
 export function showUpdateNotification(currentVersion: string, latestVersion: string): void {
@@ -23,11 +23,11 @@ export function showUpdateNotification(currentVersion: string, latestVersion: st
     return;
   }
   const notification = new Notification({
-    title: "pi-gui Release Available",
-    body: `Version ${latestVersion} is available (you have ${currentVersion}). Click to view the release.`,
+    title: mainT("notification.updateAvailableTitle"),
+    body: mainT("notification.updateAvailableBody", { latestVersion, currentVersion }),
   });
   notification.on("click", () => {
-    void shell.openExternal(RELEASES_PAGE);
+    void shell.openExternal(PI_AGENT_RELEASES_PAGE);
   });
   notification.show();
 }
@@ -42,7 +42,7 @@ export async function checkForUpdate(): Promise<UpdateCheckResult> {
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   let res: Response;
   try {
-    res = await net.fetch(RELEASES_URL, {
+    res = await net.fetch(PI_AGENT_RELEASES_API_URL, {
       headers: { Accept: "application/vnd.github.v3+json" },
       signal: controller.signal,
     });
@@ -80,7 +80,13 @@ export async function checkForUpdate(): Promise<UpdateCheckResult> {
     };
   }
 
-  const latest = release.tag_name.replace(/^v/, "");
+  const latest = releaseVersionFromTag(release.tag_name);
+  if (!latest) {
+    return {
+      status: "error",
+      message: `GitHub Releases returned an unexpected tag: ${release.tag_name}.`,
+    };
+  }
   const current = app.getVersion();
 
   // Only an actually newer published version counts as an update — a proper
@@ -98,6 +104,11 @@ export async function checkForUpdate(): Promise<UpdateCheckResult> {
     currentVersion: current,
     latestVersion: latest,
   };
+}
+
+/** Extract the semver portion from this fork's zh-v* release tags. */
+export function releaseVersionFromTag(tag: string): string | undefined {
+  return /^zh-v(.+)$/.exec(tag.trim())?.[1];
 }
 
 export function initUpdateChecker(): () => void {

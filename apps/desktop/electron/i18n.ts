@@ -22,6 +22,9 @@ const messages = {
     "notification.agentFinished": "Agent finished responding",
     "notification.needsInput": "Needs your input",
     "notification.session": "pi session",
+    "notification.updateAvailableTitle": "Pi AGENT Update Available",
+    "notification.updateAvailableBody":
+      "Version {{latestVersion}} is available (you have {{currentVersion}}). Click to view the release.",
   },
   "zh-CN": {
     "menu.about": "关于 Pi AGENT",
@@ -44,6 +47,9 @@ const messages = {
     "notification.agentFinished": "智能体已完成回复",
     "notification.needsInput": "需要你的输入",
     "notification.session": "Pi 对话",
+    "notification.updateAvailableTitle": "Pi AGENT 有可用更新",
+    "notification.updateAvailableBody":
+      "新版本 {{latestVersion}} 已发布（当前版本为 {{currentVersion}}）。点击查看发布页面。",
   },
 } as const;
 
@@ -64,6 +70,10 @@ export function setMainLanguage(language: AppLanguage): AppLanguage {
   return currentLanguage;
 }
 
-export function mainT(key: MainTranslationKey): string {
-  return messages[currentLanguage][key] ?? messages.en[key];
+export function mainT(key: MainTranslationKey, replacements?: Readonly<Record<string, string>>): string {
+  let message: string = messages[currentLanguage][key] ?? messages.en[key];
+  for (const [name, value] of Object.entries(replacements ?? {})) {
+    message = message.replaceAll(`{{${name}}}`, value);
+  }
+  return message;
 }
