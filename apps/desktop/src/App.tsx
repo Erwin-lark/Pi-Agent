@@ -582,7 +582,7 @@ export default function App() {
     return (
       <div className="shell shell--loading">
         <main className="loading-card">
-          <div className="loading-card__eyebrow">pi-gui-zh</div>
+          <div className="loading-card__eyebrow">Pi AGENT</div>
           <h1>{t("app.loadingSessions")}</h1>
           <p>{t("app.loadingDescription")}</p>
         </main>

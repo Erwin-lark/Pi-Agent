@@ -2,12 +2,12 @@ import type { AppLanguage } from "../src/ipc";
 
 const messages = {
   en: {
-    "menu.about": "About pi-gui-zh",
+    "menu.about": "About Pi AGENT",
     "menu.services": "Services",
-    "menu.hide": "Hide pi-gui-zh",
+    "menu.hide": "Hide Pi AGENT",
     "menu.hideOthers": "Hide Others",
     "menu.showAll": "Show All",
-    "menu.quit": "Quit pi-gui-zh",
+    "menu.quit": "Quit Pi AGENT",
     "menu.file": "File",
     "menu.newWindow": "New Window",
     "menu.openFolder": "Open Folder…",
@@ -24,12 +24,12 @@ const messages = {
     "notification.session": "pi session",
   },
   "zh-CN": {
-    "menu.about": "关于 pi-gui-zh",
+    "menu.about": "关于 Pi AGENT",
     "menu.services": "服务",
-    "menu.hide": "隐藏 pi-gui-zh",
+    "menu.hide": "隐藏 Pi AGENT",
     "menu.hideOthers": "隐藏其他应用",
     "menu.showAll": "全部显示",
-    "menu.quit": "退出 pi-gui-zh",
+    "menu.quit": "退出 Pi AGENT",
     "menu.file": "文件",
     "menu.newWindow": "新建窗口",
     "menu.openFolder": "打开文件夹…",

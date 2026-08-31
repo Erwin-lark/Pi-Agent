@@ -923,7 +923,7 @@ if (missingPaths.length > 0) {
   process.env.PATH = [...missingPaths, currentPath].join(":");
 }
 
-app.setName("pi-gui-zh");
+app.setName("Pi AGENT");
 
 const configuredUserDataDir = process.env.PI_APP_USER_DATA_DIR?.trim() || app.getPath("userData");
 app.setPath("userData", configuredUserDataDir);
@@ -1602,7 +1602,7 @@ async function promptForText(
     minimizable: false,
     maximizable: false,
     fullscreenable: false,
-    title: "pi-gui-zh",
+    title: "Pi AGENT",
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
 
