@@ -5,6 +5,7 @@ import {
   createNamedThread,
   emitTestSessionEvent,
   getDesktopState,
+  getRealAuthConfig,
   getSelectedTranscript,
   launchDesktop,
   makeUserDataDir,
@@ -195,12 +196,17 @@ test("runs two sessions in parallel without sidebar status bleed", async () => {
 });
 
 test("switches threads promptly while sessions are already running", async () => {
+  // Real 12s runs need a live provider; skip cleanly without real auth so CI
+  // and the default live lane don't fail on the harness's fake OpenAI key.
+  const realAuth = getRealAuthConfig();
+  test.skip(!realAuth.enabled, realAuth.skipReason);
   test.setTimeout(180_000);
   const userDataDir = await makeUserDataDir();
   const workspacePath = await makeWorkspace("parallel-switch-workspace");
   const harness = await launchDesktop(userDataDir, {
     initialWorkspaces: [workspacePath],
     testMode: "background",
+    realAuthSourceDir: realAuth.sourceDir,
   });
 
   try {
