@@ -266,6 +266,50 @@ test("switches threads promptly while sessions are already running", async () =>
         return state.workspaces[0]?.sessions.find((session) => session.title === "Session A")?.status ?? "";
       }, { timeout: 1_000 })
       .toBe("running");
+
+    // While both sessions are still running, secondary views must open promptly —
+    // setActiveView must not wait behind either long-running submit.
+    await window.getByRole("button", { name: "Settings", exact: true }).click();
+    await expect(window.getByRole("button", { name: "General", exact: true })).toBeVisible({ timeout: 1_000 });
+    await window.getByRole("button", { name: "Back to app", exact: true }).click();
+    await expect(window.locator(".session-row--active")).toContainText("Session B", { timeout: 1_000 });
+
+    await window.getByRole("button", { name: "Skills", exact: true }).click();
+    await expect(window.getByTestId("skills-list")).toBeVisible({ timeout: 1_000 });
+    await window.getByRole("button", { name: "Back to app", exact: true }).click();
+    await expect(window.locator(".session-row--active")).toContainText("Session B", { timeout: 1_000 });
+
+    await window.getByRole("button", { name: "Extensions", exact: true }).click();
+    await expect(window.getByTestId("extensions-list")).toBeVisible({ timeout: 1_000 });
+    await window.getByRole("button", { name: "Back to app", exact: true }).click();
+    await expect(window.locator(".session-row--active")).toContainText("Session B", { timeout: 1_000 });
+
+    // Switching back to the running session stays live.
+    await clickSession(window, "Session A");
+    await expect(window.locator(".topbar__session")).toHaveText("Session A", { timeout: 1_000 });
+    await expect(window.locator(".session-row--active")).toContainText("Session A", { timeout: 1_000 });
+    await expect(sessionARow).toHaveAttribute("data-sidebar-indicator", "running", { timeout: 1_000 });
+
+    // Both runs finish in the background and the UI stays on the session the
+    // user chose — no replay of the queued navigation, no jump back to A.
+    await expect
+      .poll(async () => {
+        const state = await getDesktopState(window);
+        const workspace = state.workspaces[0];
+        const currentA = workspace?.sessions.find((session) => session.title === "Session A");
+        const currentB = workspace?.sessions.find((session) => session.title === "Session B");
+        return {
+          sessionAStatus: currentA?.status,
+          sessionBStatus: currentB?.status,
+        };
+      }, { timeout: 120_000 })
+      .toEqual({
+        sessionAStatus: "idle",
+        sessionBStatus: "idle",
+      });
+    await expect(window.locator(".topbar__session")).toHaveText("Session A");
+    await expect(window.locator(".session-row--active")).toContainText("Session A");
+    await expect(window.getByTestId("skills-list")).toHaveCount(0);
   } finally {
     await harness.close();
   }
