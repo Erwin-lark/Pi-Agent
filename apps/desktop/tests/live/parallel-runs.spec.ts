@@ -284,11 +284,19 @@ test("switches threads promptly while sessions are already running", async () =>
     await window.getByRole("button", { name: "Back to app", exact: true }).click();
     await expect(window.locator(".session-row--active")).toContainText("Session B", { timeout: 1_000 });
 
-    // Switching back to the running session stays live.
+    // Switching back to the running session stays live. If the real run errored
+    // (e.g. a provider rate limit), surface the driver error in the failure output
+    // so navigation issues are not confused with model/limit issues.
     await clickSession(window, "Session A");
     await expect(window.locator(".topbar__session")).toHaveText("Session A", { timeout: 1_000 });
     await expect(window.locator(".session-row--active")).toContainText("Session A", { timeout: 1_000 });
-    await expect(sessionARow).toHaveAttribute("data-sidebar-indicator", "running", { timeout: 1_000 });
+    await expect
+      .poll(async () => {
+        const state = await getDesktopState(window);
+        const sessionA = state.workspaces[0]?.sessions.find((session) => session.title === "Session A");
+        return `${sessionA?.status ?? "missing"}${sessionA?.status === "running" ? "" : `: ${sessionA?.preview ?? "no preview"}`}`;
+      }, { timeout: 1_000 })
+      .toBe("running");
 
     // Both runs finish in the background and the UI stays on the session the
     // user chose — no replay of the queued navigation, no jump back to A.
@@ -299,8 +307,8 @@ test("switches threads promptly while sessions are already running", async () =>
         const currentA = workspace?.sessions.find((session) => session.title === "Session A");
         const currentB = workspace?.sessions.find((session) => session.title === "Session B");
         return {
-          sessionAStatus: currentA?.status,
-          sessionBStatus: currentB?.status,
+          sessionAStatus: `${currentA?.status}${currentA?.status === "idle" ? "" : `: ${currentA?.preview ?? "no preview"}`}`,
+          sessionBStatus: `${currentB?.status}${currentB?.status === "idle" ? "" : `: ${currentB?.preview ?? "no preview"}`}`,
         };
       }, { timeout: 120_000 })
       .toEqual({
