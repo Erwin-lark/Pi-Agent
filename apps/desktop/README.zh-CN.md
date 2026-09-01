@@ -4,7 +4,7 @@
 
 - 上游版本：`v0.1.0-beta.33`
 - 上游提交：`fe26a58452b57d2f6bd2a1bb11e93d3394ea1b24`
-- 中文构建版本：`0.1.0-beta.33.zh.1`
+- 中文构建版本：`0.1.0-beta.33.zh.2`
 - Bundle ID：`com.lark.pi-agent`
 - 应用名称：`Pi AGENT`
 - 用户数据目录：`~/Library/Application Support/Pi AGENT`
