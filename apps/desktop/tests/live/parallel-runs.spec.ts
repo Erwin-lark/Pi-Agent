@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import type { SessionDriverEvent, SessionRef } from "@pi-gui/session-driver";
 import {
   clickSession,
@@ -10,8 +10,24 @@ import {
   launchDesktop,
   makeUserDataDir,
   makeWorkspace,
+  type PiAppWindow,
 } from "../helpers/electron-app";
 import { createThread, selectSessionByTitle, setSessionVisibilityOverride, type SessionContext } from "./session-event-test-helpers";
+
+async function useDeepSeekDefaultModel(window: Page): Promise<void> {
+  const state = await getDesktopState(window);
+  const workspaceId = state.selectedWorkspaceId ?? state.workspaces[0]?.id;
+  if (!workspaceId) {
+    return;
+  }
+  await window.evaluate(async ({ workspaceId }) => {
+    const app = (window as PiAppWindow).piApp;
+    if (!app) {
+      throw new Error("piApp IPC bridge is unavailable");
+    }
+    await app.setDefaultModel(workspaceId, "deepseek", "deepseek-v4-pro");
+  }, { workspaceId });
+}
 
 async function emitRunStarted(
   harness: Awaited<ReturnType<typeof launchDesktop>>,
@@ -211,6 +227,7 @@ test("switches threads promptly while sessions are already running", async () =>
 
   try {
     const window = await harness.firstWindow();
+    await useDeepSeekDefaultModel(window);
     await createNamedThread(window, "Session A");
     await createNamedThread(window, "Session B");
 
