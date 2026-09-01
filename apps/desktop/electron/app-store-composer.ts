@@ -256,6 +256,31 @@ export async function steerQueuedComposerMessage(
   }
 }
 
+/**
+ * Explicit-target submit used by the window-unscoped IPC path: the session to
+ * deliver into is captured from the sending window's view before any await, so
+ * a long-running model call never depends on the mutable global selection.
+ */
+export async function submitComposerForTarget(
+  store: AppStoreInternals,
+  target: WorkspaceSessionTarget,
+  textInput: string,
+  options: {
+    readonly deliverAs?: "steer" | "followUp";
+    readonly allowCommands?: boolean;
+  } = {},
+): Promise<DesktopAppState> {
+  await store.initialize();
+  const sessionRef = toSessionRef(target);
+  const attachments = store.sessionState.composerAttachmentsBySession.get(sessionKey(sessionRef)) ?? [];
+  const text = textInput.trim();
+  if (!text && attachments.length === 0) {
+    return store.emit();
+  }
+
+  return submitComposerToSession(store, sessionRef, textInput, attachments, options);
+}
+
 export async function submitComposer(
   store: AppStoreInternals,
   textInput: string,
@@ -265,19 +290,20 @@ export async function submitComposer(
   } = {},
 ): Promise<DesktopAppState> {
   await store.initialize();
-  const text = textInput.trim();
   const sessionRef = store.selectedSessionRef();
-  const attachments = sessionRef
-    ? store.sessionState.composerAttachmentsBySession.get(sessionKey(sessionRef)) ?? []
-    : [];
-  if (!text && attachments.length === 0) {
-    return store.emit();
-  }
   if (!sessionRef) {
+    if (!textInput.trim()) {
+      return store.emit();
+    }
     return store.withError("Create or select a session before sending a message.");
   }
 
-  return submitComposerToSession(store, sessionRef, textInput, attachments, options);
+  return submitComposerForTarget(
+    store,
+    { workspaceId: sessionRef.workspaceId, sessionId: sessionRef.sessionId },
+    textInput,
+    options,
+  );
 }
 
 export async function submitComposerToSession(

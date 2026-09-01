@@ -1350,8 +1350,21 @@ app.whenReady().then(async () => {
   );
   ipcMain.handle(
     desktopIpc.submitComposer,
-    (event, text: string, options?: { readonly deliverAs?: "steer" | "followUp" }) =>
-      runWindowScopedForEvent(event, () => store.submitComposer(text, options)),
+    (event, text: string, options?: { readonly deliverAs?: "steer" | "followUp" }) => {
+      const window = BrowserWindow.fromWebContents(event.sender);
+      const view = viewForWebContents(event.sender.id);
+      const target: WorkspaceSessionTarget | undefined =
+        view.selectedWorkspaceId && view.selectedSessionId
+          ? { workspaceId: view.selectedWorkspaceId, sessionId: view.selectedSessionId }
+          : undefined;
+      if (!target || !window) {
+        return runWindowScopedForEvent(event, () => store.submitComposer(text, options));
+      }
+      // Capture the target session before any await, then run the full composer
+      // submission outside the window-scoped queue so a long model run cannot
+      // block selectSession/setActiveView from the same or other windows.
+      return runUnscopedStateResultForWindow(window, () => store.submitComposerForTarget(target, text, options));
+    },
   );
   ipcMain.handle(desktopIpc.getSessionTree, (_event, target: WorkspaceSessionTarget) =>
     store.getSessionTree(target),

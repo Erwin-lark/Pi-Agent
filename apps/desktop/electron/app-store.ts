@@ -587,6 +587,14 @@ export class DesktopAppStore implements AppStoreInternals {
     return composer.submitComposer(this, textInput, options);
   }
 
+  async submitComposerForTarget(
+    target: WorkspaceSessionTarget,
+    textInput: string,
+    options?: { readonly deliverAs?: "steer" | "followUp" },
+  ): Promise<DesktopAppState> {
+    return composer.submitComposerForTarget(this, target, textInput, options);
+  }
+
   async editQueuedComposerMessage(messageId: string, currentDraft?: string): Promise<DesktopAppState> {
     return composer.editQueuedComposerMessage(this, messageId, currentDraft);
   }
